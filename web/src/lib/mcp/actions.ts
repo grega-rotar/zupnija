@@ -25,7 +25,9 @@ import { invitePerson, type PersonInvitePayload } from "@/lib/ljudje/actions";
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "intention.add":
     "Add a Mass intention (mašni namen) to one Mass. massId from get_overview masses; text = the name in the nominative (»Jože Novak«); kind: deceased (za pokojne, †), thanksgiving (zahvala) or other. requestId only when it answers a visitor's request.",
-  "intention.remove": "Remove one intention from a Mass. intentionId from get_overview masses[].intentions[].",
+  "intentions.import":
+    "Bulk import from the parish's Koledar workbook: for each listed Mass, its intentions become EXACTLY the given list (missing ones are removed). Prefer intention.add / intention.remove for single changes; use this only when the user gives a full list per Mass, and show them what will be removed first.",
+  "intention.remove":"Remove one intention from a Mass. intentionId from get_overview masses[].intentions[].",
   "mass.cancel":
     "Cancel one Mass. reason is shown on the website. When the Mass has intentions, intentionHandling is required: \"next\" moves them to the next Mass, \"keep\" leaves them on the cancelled Mass. Ask the user which.",
   "mass.restore": "Put a cancelled Mass back on the schedule (moved intentions stay where they were moved).",
