@@ -108,10 +108,7 @@
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-.payer {
-  grid-column: 1 / -1;
-}
-/* The payer's side and the amount: inputs on the printed form's writing lines. */
+/* The amount: an input on the printed form's writing line. */
 .inputs {
   display: flex;
   flex-direction: column;
@@ -205,7 +202,6 @@
   .fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  .payer,
   .iban,
   .name {
     grid-column: auto;

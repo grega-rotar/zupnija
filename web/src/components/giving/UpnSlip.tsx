@@ -21,9 +21,10 @@ export function parseAmount(raw: string): number | null {
 /**
  * The donation card as a filled-in UPN (ZUP-17): the printed order's fields
  * in its order, the QR where the printed UPN has it (top left, beside the
- * payer). The payee's side comes from `giving.slip` (read back from the QR
- * payload); the payer's name, address and the amount are inputs, and the QR
- * is rebuilt as they type, so a banking app reads everything filled in.
+ * payer's side). The payee's side comes from `giving.slip` (read back from
+ * the QR payload); the amount is an input and the QR is rebuilt as it is
+ * typed. The payer's name and address are left out: the banking app fills
+ * them in from the account.
  * Nothing typed here leaves the browser. On phones the fields stack in one
  * column under a large QR.
  */
@@ -31,15 +32,12 @@ export function UpnSlip({ giving, headingLevel = "h3", className }: { giving: Gi
   const f = giving.slip;
   const H = headingLevel;
   const id = useId();
-  const [name, setName] = useState("");
-  const [street, setStreet] = useState("");
-  const [city, setCity] = useState("");
   const [amountRaw, setAmountRaw] = useState("");
   const amount = parseAmount(amountRaw);
   const amountInvalid = amountRaw.trim() !== "" && amount === null;
 
   const payload = useMemo(() => {
-    if (!name.trim() && !street.trim() && !city.trim() && amount === null) return giving.payload;
+    if (amount === null) return giving.payload;
     try {
       return buildUpnQr({
         iban: giving.iban,
@@ -50,12 +48,11 @@ export function UpnSlip({ giving, headingLevel = "h3", className }: { giving: Gi
         code: f.code,
         reference: f.reference,
         amount,
-        payer: { name, street, city },
       });
     } catch {
       return giving.payload;
     }
-  }, [giving.payload, giving.iban, f, name, street, city, amount]);
+  }, [giving.payload, giving.iban, f, amount]);
 
   return (
     <div className={cn(s.slip, className)}>
@@ -72,14 +69,6 @@ export function UpnSlip({ giving, headingLevel = "h3", className }: { giving: Gi
           <figcaption>UPN QR</figcaption>
         </figure>
         <dl className={s.fields}>
-          <div className={cn(s.f, s.payer)}>
-            <dt id={`${id}-payer`}>Ime, ulica in kraj plačnika</dt>
-            <dd className={s.inputs} role="group" aria-labelledby={`${id}-payer`}>
-              <input className={s.input} value={name} onChange={(e) => setName(e.target.value)} maxLength={33} autoComplete="name" placeholder="Ime in priimek" aria-label="Ime in priimek plačnika" />
-              <input className={s.input} value={street} onChange={(e) => setStreet(e.target.value)} maxLength={33} autoComplete="street-address" placeholder="Ulica in hišna številka" aria-label="Ulica plačnika" />
-              <input className={s.input} value={city} onChange={(e) => setCity(e.target.value)} maxLength={33} autoComplete="address-level2" placeholder="Pošta in kraj" aria-label="Pošta in kraj plačnika" />
-            </dd>
-          </div>
           <div className={cn(s.f, s.amount)}>
             <dt>
               <label htmlFor={`${id}-amount`}>Znesek</label>
