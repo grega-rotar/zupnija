@@ -1,6 +1,6 @@
 # Changes after the parish meeting (December 2026)
 
-Status: planned (2026-12-02) · PRD: `tasks/prd-meeting-fixes-dec-2026.md` · Design: no prototype (user skipped)
+Status: built (2026-12-02) · PRD: `tasks/prd-meeting-fixes-dec-2026.md` · Design: no prototype (user skipped)
 
 ## Purpose
 

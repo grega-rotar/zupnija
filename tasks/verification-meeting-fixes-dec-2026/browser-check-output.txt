@@ -1,0 +1,44 @@
+PASS US-001 / @390: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-001 / @1440: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-001 /zupnija @390: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-001 /zupnija @1440: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-001 /kontakt @390: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-001 /kontakt @1440: no »Šmarno«, 2xx, 0 console errors — status 200, errors 0, bad 
+PASS US-004 / @390: every week-tile Mass row has a church and fits — [{"text":"7.00 Marijina","church":"Marijina","fits":true},{"text":"18.30 Sv. Križ","church":"Sv. Križ","fits":true},{"text":"18.00 Sv. Križ","church":"Sv. Križ","fits":true},{"text":"18.30 Marijina","church":"Marijina","fits":true},{"text":"8.00 Sv. Križ","church":"Sv. Križ","fits":true},{"text":"10.00 Marijina","church":"Marijina","fits":true}]
+PASS US-004 / @390: today's Mass names its church (Danes widget)
+PASS US-004 / @390: page does not scroll sideways, 0 console errors — errors 0
+PASS US-010 / : in Advent the homepage links the Advent calendar
+PASS US-003 /berila renders the day and the hozana link, 0 console errors — saint line: false, thought: true, errors 0
+PASS US-005 /daruj @390: »Ime plačnika«, no payer address inputs, QR changes, 0 console errors — labels Ime plačnika | Znesek | Elektronski naslov | Mesečna oznanila | Tedenska obvestila (vsako nedeljo) | Spletna stran; qr label UPN QR koda: Dar za župnijo, Župnija Pirniče, SI56 0202 1026 2993 393, 20 EUR
+PASS US-005 /daruj @1440: »Ime plačnika«, no payer address inputs, QR changes, 0 console errors — labels Ime plačnika | Znesek | Elektronski naslov | Mesečna oznanila | Tedenska obvestila (vsako nedeljo) | Spletna stran; qr label UPN QR koda: Dar za župnijo, Župnija Pirniče, SI56 0202 1026 2993 393, 20 EUR
+PASS US-006 form: »Mesečna oznanila« (checked) and »Tedenska obvestila (vsako nedeljo)« — [{"label":"Mesečna oznanila","checked":true},{"label":"Tedenska obvestila (vsako nedeljo)","checked":false}]
+PASS US-006 form copy no longer says only »enkrat mesečno«
+PASS US-006 subscribe weekly only: thank-you text, POST 2xx, 0 console errors — POST 200
+PASS US-010 /koledar @390: 14 events, months in order, no sideways scroll, 0 console errors, 2xx — events 14, months 2026-09 2026-10 2026-11 2026-12 2027-01 2027-02 2027-03 2027-05 2027-07, bad 
+PASS US-010 the Advent filter shows 4 — got 4
+PASS US-010 ?leto=2025-26 survives a refresh and shows 3 — [3,true]
+PASS US-010 links /koledar.ics and /dogodki — {"ics":true,"dogodki":true}
+PASS US-010 /koledar @1440: 14 events, months in order, no sideways scroll, 0 console errors, 2xx — events 14, months 2026-09 2026-10 2026-11 2026-12 2027-01 2027-02 2027-03 2027-05 2027-07, bad 
+PASS US-011/012 /zupnija @390: old-site text, »Za otroke«, »Sveti in odbori«, 0 errors, 2xx, no sideways scroll — errors 0 bad 
+PASS US-013 /zupnija @390: marija@example.com in no HTML
+PASS US-011/012 /zupnija @1440: old-site text, »Za otroke«, »Sveti in odbori«, 0 errors, 2xx, no sideways scroll — errors 0 bad 
+PASS US-013 /zupnija @1440: marija@example.com in no HTML
+PASS US-012 /zupnija/skupine?kategorija=sveti shows the 2 councils — got 2
+PASS US-012 ŽGS page lists members with roles; US-013 no hidden e-mail
+PASS US-013 /zupnija/duhovniki: marija@example.com in no HTML
+PASS US-013 /kontakt: marija@example.com in no HTML
+PASS US-014 /masni-nameni/prosnja does not offer sv-tomaz — ,marijino-vnebovzetje,sv-kriz,,1,2,3,4,5,6,0
+PASS US-014 /masni-nameni: no »Test Tomaž«
+PASS US-014 /masni-nameni?teden=2026-12-06: no »Test Tomaž«
+PASS US-014 /: no »Test Tomaž«
+PASS US-008 /verouk: »Vpis v verouk« → /verouk/vpis, no prijavnica, 9. razred in Pevska soba
+PASS US-002 /oznanila shows December, not January, before 27 December
+PASS US-016 event signup: »Hvala, prijava je oddana.«, POST 2xx, 0 console errors — POST 200 errors 
+PASS US-002 admin: January row »Objava: ned. 27. 12. 2026 ob 6.00«
+PASS US-009 admin → Nastavitve: »Birma letos« toggles, toast »Shranjeno«; birma event shows only while on — on true shownOn true shownOff false
+PASS US-013 admin person: »Javno: slika / e-pošta / telefon« switches
+PASS US-015/016 admin Sporočila: the signup and the newsletter notice are there
+PASS US-016 admin event: the signups are shown (one per check run) — 1 prijava
+PASS admin pages: 0 console errors
+
+42/42 passed

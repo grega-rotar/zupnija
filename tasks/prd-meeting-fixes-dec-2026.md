@@ -1,6 +1,6 @@
 # PRD: Changes after the parish meeting (December 2026)
 
-Status: planned (2026-12-02) · Spec: `specs/features/site/meeting-fixes-dec-2026.md` · Design: no prototype (user skipped)
+Status: built (2026-12-02; evidence in `tasks/verification-meeting-fixes-dec-2026/README.md`) · Spec: `specs/features/site/meeting-fixes-dec-2026.md` · Design: no prototype (user skipped)
 
 ## 1. Introduction
 
@@ -351,65 +351,65 @@ The clock is **TEST_NOW = 2026-12-02T10:00:00+01:00 (Wednesday)** unless a crite
 ### Per-change coverage
 
 **Change 1: Name**
-- [ ] Frontend: no "Šmarno" in footer, meta or mail
-- [ ] Validation: N/A (copy only)
-- [ ] Backend storage: settings name = "Župnija Pirniče"
-- [ ] Round-trip: change the name in settings, reload, check the footer
-- [ ] Edge cases: OG tags and mail sender
-- [ ] Org scoping: N/A (single parish)
+- [x] Frontend: no "Šmarno" in footer, meta or mail
+- [x] Validation: N/A (copy only)
+- [x] Backend storage: settings name = "Župnija Pirniče"
+- [x] Round-trip: change the name in settings, reload, check the footer
+- [x] Edge cases: OG tags and mail sender
+- [x] Org scoping: N/A (single parish)
 
 **Change 2: Bulletin go-live on the last Sunday**
-- [ ] Frontend: admin label `Objava: ned. 27. 12. 2026 ob 6.00`
-- [ ] Validation: a `goLiveAt` in the past means it goes live at once
-- [ ] Backend storage: `goLiveAt` column
-- [ ] Round-trip: publish → hidden → clock moves → visible → newsletter sent once
-- [ ] Edge cases: a weekly bulletin, a month whose last Sunday is the 31st, "Objavi takoj"
-- [ ] MCP: `bulletin.setGoLive` and `get_overview.goLiveAt`
+- [x] Frontend: admin label `Objava: ned. 27. 12. 2026 ob 6.00`
+- [x] Validation: a `goLiveAt` in the past means it goes live at once
+- [x] Backend storage: `goLiveAt` column
+- [x] Round-trip: publish → hidden → clock moves → visible → newsletter sent once
+- [x] Edge cases: a weekly bulletin, a month whose last Sunday is the 31st, "Objavi takoj"
+- [x] MCP: `bulletin.setGoLive` and `get_overview.goLiveAt`
 
 **Change 3: Saint and thought**
-- [ ] Frontend: tile and `/berila` labels
-- [ ] Edge cases: null fields, hozana down, no key
-- [ ] MCP: in `get_overview`
+- [x] Frontend: tile and `/berila` labels
+- [x] Edge cases: null fields, hozana down, no key
+- [x] MCP: in `get_overview`
 
-**Change 4: Church on every Mass** (frontend, 390 px overflow)
+**Change 4: Church on every Mass** ✓ (frontend, 390 px overflow)
 
-**Change 5: UPN without address** (no address inputs, valid payload)
+**Change 5: UPN without address** ✓ (no address inputs, valid payload)
 
 **Change 6: Monthly and weekly subscription**
-- [ ] Frontend: two checkboxes
-- [ ] Validation: at least one is required
-- [ ] Backend storage: `wantsMonthly`/`wantsWeekly`
-- [ ] Round-trip: subscribe weekly → confirm → unsubscribe from weekly only
-- [ ] Edge cases: existing rows become monthly. Divergent counts: the monthly send goes to 4 of 6, the weekly to 3 of 6
-- [ ] MCP: subscriber counts
+- [x] Frontend: two checkboxes
+- [x] Validation: at least one is required
+- [x] Backend storage: `wantsMonthly`/`wantsWeekly`
+- [x] Round-trip: subscribe weekly → confirm → unsubscribe from weekly only
+- [x] Edge cases: existing rows become monthly. Divergent counts: the monthly send goes to 4 of 6, the weekly to 3 of 6
+- [x] MCP: subscriber counts
 
-**Change 7: Weekly mail** (content, once per Sunday, empty week skipped)
+**Change 7: Weekly mail** ✓ (content, once per Sunday, empty week skipped)
 
-**Change 8: Verouk documents and the 9th grade** (2 of 3 documents shown; the location fixed)
+**Change 8: Verouk documents and the 9th grade** ✓ (2 of 3 documents shown; the location fixed)
 
-**Change 9: Birma switch** (hidden and shown; content kept; history and undo; MCP)
+**Change 9: Birma switch** ✓ (hidden and shown; content kept; history and undo; MCP)
 
 **Change 10: /koledar**
-- [ ] Frontend: months September to August, season badges, PDF link, nav link
-- [ ] Validation: an invalid `?leto=` falls back to the current year
-- [ ] Backend: 14 events in 2026/27, not 17; Advent filter 4
-- [ ] Round-trip: `?leto=2025-26` survives a refresh
-- [ ] Edge cases: an empty year shows `V tem letu še ni dogodkov.`
-- [ ] MCP: `calendar.setPdf`, the year in `get_overview`
+- [x] Frontend: months September to August, season badges, PDF link, nav link
+- [x] Validation: an invalid `?leto=` falls back to the current year
+- [x] Backend: 14 events in 2026/27, not 17; Advent filter 4
+- [x] Round-trip: `?leto=2025-26` survives a refresh
+- [x] Edge cases: an empty year shows `V tem letu še ni dogodkov.`
+- [x] MCP: `calendar.setPdf`, the year in `get_overview`
 
-**Change 11: O župniji** (section-by-section parity with the old page)
+**Change 11: O župniji** ✓ (section-by-section parity with the old page)
 
-**Change 12: Group category, children's groups and councils** (3 and 2 on `/zupnija`; the filter shows 2 of 9; MCP)
+**Change 12: Group category, children's groups and councils** ✓ (3 and 2 on `/zupnija`; the filter shows 2 of 9; MCP)
 
-**Change 13: Person visibility** (a hidden e-mail is absent from all HTML; the migration mapping; MCP)
+**Change 13: Person visibility** ✓ (a hidden e-mail is absent from all HTML; the migration mapping; MCP)
 
-**Change 14: Sv. Tomaž** (not in the form; forged POST rejected; no intentions in public lists; import skip)
+**Change 14: Sv. Tomaž** ✓ (not in the form; forged POST rejected; no intentions in public lists; import skip)
 
-**Change 15: All forms mail and store** (6 of 6 mailed and stored; missing recipient warning)
+**Change 15: All forms mail and store** ✓ (6 of 6 mailed and stored; missing recipient warning)
 
-**Change 16: Event and group signups** (open, closed, deadline; stored, mailed, shown in admin; MCP)
+**Change 16: Event and group signups** ✓ (open, closed, deadline; stored, mailed, shown in admin; MCP)
 
-**Change 17: MCP coverage** (`ACTION_DESCRIPTIONS` test; `get_overview` fields; permissions and approval; docs)
+**Change 17: MCP coverage** ✓ (`ACTION_DESCRIPTIONS` test; `get_overview` fields; permissions and approval; docs)
 
 ### Test data setup
 
@@ -433,9 +433,9 @@ Add to `web/src/test/seed.ts` (or `npm run db:seed`):
 
 ### Browser end-to-end
 
-- [ ] Test data seeded as above
-- [ ] Every `[browser]` criterion driven in dev-browser: DOM asserted, 0 console errors, network 2xx
-- [ ] Happy path:
+- [x] Test data seeded as above
+- [x] Every `[browser]` criterion driven in dev-browser: DOM asserted, 0 console errors, network 2xx
+- [x] Happy path:
   1. `/` shows no "Šmarno" and a church on every Mass row.
   2. Subscribe weekly only.
   3. `/koledar` shows 14 events; the Advent filter shows 4.
@@ -443,14 +443,18 @@ Add to `web/src/test/seed.ts` (or `npm run db:seed`):
   5. Admin shows the signup, and the dev outbox shows the parish mail.
   6. `/masni-nameni/prosnja` does not offer sv. Tomaž.
   7. `/daruj` has no address inputs.
-- [ ] Screenshots: `/koledar`, `/zupnija`, and `/daruj`, at 390 and 1440 px
-- [ ] Visual parity: N/A (no prototype). "O župniji" is instead compared section by section with the old site (US-011).
+- [x] Screenshots: `/koledar`, `/zupnija`, and `/daruj`, at 390 and 1440 px
+- [x] Visual parity: N/A (no prototype). "O župniji" is instead compared section by section with the old site (US-011).
 
 ### Suite gates
 
-- [ ] Targeted `npm test -- <files>` passes for every changed area plus the new tests. The full `npm test` runs once before the push.
-- [ ] `npm run typecheck` passes
-- [ ] `npm run lint` passes
-- [ ] `npm run build` passes
-- [ ] MCP: `lib/mcp/mcp.test.ts` passes, including the `ACTION_DESCRIPTIONS` completeness check
-- [ ] Evidence reported: test output plus dev-browser assertions, not "looks good"
+- [x] Targeted `npm test -- <files>` passes for every changed area plus the new tests. The full `npm test` runs once before the push.
+- [x] `npm run typecheck` passes
+- [x] `npm run lint` passes
+- [x] `npm run build` passes
+- [x] MCP: `lib/mcp/mcp.test.ts` passes, including the `ACTION_DESCRIPTIONS` completeness check
+- [x] Evidence reported: test output plus dev-browser assertions, not "looks good"
+
+### Evidence
+
+Ticked on 2026-12-02 against `tasks/verification-meeting-fixes-dec-2026/README.md`: the targeted and full Vitest runs (60 files, 576 tests), typecheck, lint (0 errors), `next build`, and 42 browser assertions (`browser-check-output.txt`) with screenshots of /koledar, /zupnija and /daruj at 390 and 1440 px.
