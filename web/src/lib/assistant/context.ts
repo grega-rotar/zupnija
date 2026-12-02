@@ -91,9 +91,15 @@ export type CtxEvent = {
   place: string;
   description?: string;
   onFrontPage?: true;
+  /** The seasonal calendar on /koledar (US-010). */
+  season?: string;
+  /** Online signups open (US-016), with the last day when set. */
+  signupOpen?: true;
+  signupDeadline?: string;
   past?: true;
 };
-export type CtxBulletin = { id: number | null; from: string; to: string; title?: string; status: string; notices: number; items: number; flags: number };
+/** goLiveAt (US-002): when a published month becomes public, ISO; only when it is set. */
+export type CtxBulletin = { id: number | null; from: string; to: string; title?: string; status: string; notices: number; items: number; flags: number; goLiveAt?: string };
 export type CtxPending = { changeRequestId: number; section: string; label: string; by: string; at: string };
 export type CtxHistory = { id: number; at: string; who: string; label: string; section: string; undone?: true };
 export type CtxPerson = {
@@ -169,6 +175,7 @@ export function bulletinOf(e: BulletinListEntry): CtxBulletin {
     notices: e.noticeCount,
     items: e.itemCount,
     flags: e.flagCount,
+    ...(e.goLiveAt ? { goLiveAt: e.goLiveAt.toISOString() } : {}),
   };
 }
 
@@ -285,7 +292,7 @@ export async function buildContext(actor: Actor, dbx: Db = defaultDb): Promise<A
   if (can(actor, "dogodki")) {
     const e = schema.events;
     // Named columns only: the events table gains columns from other changes.
-    const cols = { id: e.id, title: e.title, date: e.date, time: e.time, place: e.place, description: e.description, onFrontPage: e.onFrontPage };
+    const cols = { id: e.id, title: e.title, date: e.date, time: e.time, place: e.place, description: e.description, onFrontPage: e.onFrontPage, season: e.season, signupOpen: e.signupOpen, signupDeadline: e.signupDeadline };
     const back = addDays(day, -EVENTS_BACK_DAYS);
     const past = await dbx.select(cols).from(e).where(and(gte(e.date, back), lte(e.date, addDays(day, -1)))).orderBy(asc(e.date), asc(e.time));
     const upcoming = await dbx.select(cols).from(e).where(gte(e.date, day)).orderBy(asc(e.date), asc(e.time)).limit(EVENTS_AHEAD);
@@ -298,6 +305,8 @@ export async function buildContext(actor: Actor, dbx: Db = defaultDb): Promise<A
       place: r.place,
       ...(r.description ? { description: cut(r.description, DESCRIPTION) } : {}),
       ...(r.onFrontPage ? { onFrontPage: true as const } : {}),
+      ...(r.season ? { season: r.season } : {}),
+      ...(r.signupOpen ? { signupOpen: true as const, ...(r.signupDeadline ? { signupDeadline: r.signupDeadline } : {}) } : {}),
       ...pastFlag(r.date, r.time),
     }));
     sum.eventsUpcoming = upcoming.length;

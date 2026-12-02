@@ -19,6 +19,7 @@ import { dataGuide } from "@/lib/assistant/prompt";
 import { getBulletin } from "@/lib/bulletin/service";
 import { CONTENT_TYPES, isContentType, titleOf, TYPES, type ContentType, type Doc } from "@/lib/content/fields";
 import { actionsFor, runAction } from "./actions";
+import { listFields, meetingOverview, withDefaults } from "./meeting";
 
 const INSTRUCTIONS = [
   "Urejanje spletne strani Župnije Pirniče (Slovenian Catholic parish). You act as the signed-in editor, with exactly their access.",
@@ -27,6 +28,10 @@ const INSTRUCTIONS = [
   "Call list_actions to see what this person may change and the exact payload shape, then perform_action.",
   "Before a destructive or public change (cancelling a Mass, removing an intention, deleting or hiding anything, publishing a bulletin, inviting or removing people, approving or rejecting), tell the user exactly what will change and wait for their explicit confirmation.",
   "Changes by helpers may wait for the priest's approval (status pending); say so. Every applied change is in Zgodovina and can be undone with undo_last.",
+  "The parish is called »Župnija Pirniče« only; never add »pod Šmarno goro« (or anything else) to the name, in any text you write.",
+  "A monthly bulletin goes live (public and e-mailed to monthly subscribers) at 06:00 on the last Sunday of the month before it, e.g. January 2027 on Sunday 27 December 2026; bulletin.publish with now: true or bulletin.setGoLive publishes it at once (»Objavi takoj«). The weekly e-mail goes out on Sundays at 12:00 by itself.",
+  "Cerkev sv. Tomaža (sv-tomaz) takes no Mass intentions: never add or import one there, and tell the user so; its Masses still happen and show.",
+  "Birma is public only while »Birma letos« is on (settings.birma; get_overview meeting.birmaThisYear).",
 ].join("\n");
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
@@ -68,13 +73,13 @@ export function createMcpServer(actor: Actor, dbx: Db = defaultDb): McpServer {
     {
       title: "Pregled",
       description:
-        "Everything this person sees in the editor, as JSON: today and this/next week, their access (me), Masses with intentions (this week and the next 8), Verouk lessons, events, bulletins, changes waiting for approval, recent history and (owner) people with access. Read this first; ids for actions come from here. (`allowed` is the in-app assistant's list; use list_actions instead.)",
+        "Everything this person sees in the editor, as JSON: today and this/next week, their access (me), Masses with intentions (this week and the next 8), Verouk lessons, events (with season and signups), bulletins (with goLiveAt), changes waiting for approval, recent history and (owner) people with access. `meeting`: birmaThisYear, the next bulletin's goLiveAt, newsletter subscribers {monthly, weekly, both}, open signups per event and group with counts, the pastoral year and its PDF, today's saint and thought (or null), the churches with acceptsIntentions. Read this first; ids for actions come from here. (`allowed` is the in-app assistant's list; use list_actions instead.)",
       annotations: READ,
     },
     () =>
       guarded(async () => {
         const ctx = await buildContext(actor, dbx);
-        return ok({ guide: dataGuide(ctx), data: ctx });
+        return ok({ guide: dataGuide(ctx), data: ctx, meeting: await meetingOverview(actor, dbx) });
       }),
   );
 
@@ -119,7 +124,11 @@ export function createMcpServer(actor: Actor, dbx: Db = defaultDb): McpServer {
         if (!types.includes(type)) throw new ForbiddenError();
         const def = TYPES[type];
         const rows = await dbx.select().from(c).where(eq(c.type, type)).orderBy(asc(c.sort));
-        return ok(rows.map((r) => ({ id: r.id, title: titleOf(def, r.data as Doc), published: r.published, updatedAt: r.updatedAt })));
+        return ok(
+          await Promise.all(
+            rows.map(async (r) => ({ id: r.id, title: titleOf(def, r.data as Doc), published: r.published, updatedAt: r.updatedAt, ...listFields(type, await withDefaults(type, r.data, dbx)) })),
+          ),
+        );
       }),
   );
 
@@ -138,7 +147,7 @@ export function createMcpServer(actor: Actor, dbx: Db = defaultDb): McpServer {
         if (!row || !isContentType(row.type)) return fail("Tega dokumenta ni.");
         if (!contentTypesFor(actor).includes(row.type)) throw new ForbiddenError();
         const def = TYPES[row.type];
-        return ok({ id: row.id, type: row.type, published: row.published, data: row.data, fields: def.fields });
+        return ok({ id: row.id, type: row.type, published: row.published, data: await withDefaults(row.type, row.data, dbx), fields: def.fields });
       }),
   );
 
