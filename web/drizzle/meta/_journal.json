@@ -120,6 +120,13 @@
       "when": 1796219673507,
       "tag": "0016_o_zupniji_old_site",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796219958901,
+      "tag": "0017_group_categories",
+      "breakpoints": true
     }
   ]
 }

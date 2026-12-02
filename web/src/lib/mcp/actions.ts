@@ -54,6 +54,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "person.invite": "Invite a new helper by e-mail (owner only). sections: mase, oznanila, dogodki, verouk, vsebina, zupnija. requiresApproval true = the priest approves their changes. Sends the invitation e-mail.",
   "person.update": "Change a helper's access (owner only): the complete new list of sections and whether the priest approves their changes.",
   "person.revoke": "Take a helper's access away (owner only); signs them out everywhere.",
+  "group.category":
+    "Set a group's kind (category): otroci (children's groups, listed under »Za otroke« on /zupnija), mladi, odrasli, sveti (councils and committees: ŽPS, ŽGS …, listed under »Sveti in odbori«) or drugo. id = the parishGroup document id from list_content.",
   "content.save":
     "Create or replace a website document (pages, news, announcements, churches, people, groups, settings …). type is one of the content types; data is the whole document as Sanity JSON in the shape get_content shows (fields with _type/_key as stored). Saving replaces the document, so start from get_content and change only what is asked. Without id a new document is created (singletons use the type as id).",
   "content.delete": "Delete a website document (owner only). Refused while another document references it.",

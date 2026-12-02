@@ -28,6 +28,8 @@ export const routes = {
   church: (slug: string) => `/zupnija/cerkve/${slug}`,
   people: "/zupnija/duhovniki",
   groups: "/zupnija/skupine",
+  /** /zupnija/skupine?kategorija=sveti (US-012). */
+  groupsOf: (category: string) => `/zupnija/skupine?kategorija=${category}`,
   group: (slug: string) => `/zupnija/skupine/${slug}`,
   sacraments: "/zakramenti",
   /** One tab of /zakramenti ("krst", "pogreb" …: lib/sacraments/tabs.ts). */

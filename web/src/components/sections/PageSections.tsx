@@ -175,8 +175,11 @@ function GallerySection({ section }: { section: SectionOf<"sectionGallery"> }) {
 export function PersonCard({
   person,
   card,
+  groupRole,
 }: {
   card?: boolean;
+  /** The person's role in a group (US-012: "predsednik"), shown instead of their parish role. */
+  groupRole?: string | null;
   person: {
     name: string;
     role?: string | null;
@@ -188,10 +191,12 @@ export function PersonCard({
     bio?: React.ComponentProps<typeof RichText>["value"];
   };
 }) {
-  const role = personRole({
-    role: clean(person.role),
-    roleTitle: person.roleTitle,
-  });
+  const role =
+    groupRole ||
+    personRole({
+      role: clean(person.role),
+      roleTitle: person.roleTitle,
+    });
   return (
     <article className={cn("flex gap-5", card && cn(tile, "p-5 sm:p-6"))}>
       {hasImage(person.photo) ? (

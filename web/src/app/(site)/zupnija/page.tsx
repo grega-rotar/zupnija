@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { getChurches, getPage, getPeople, getSettings } from "@/sanity/data";
+import { getChurches, getGroups, getPage, getPeople, getSettings } from "@/sanity/data";
+import { CATEGORY_LABEL } from "@/lib/groups/category";
+import { GroupCard } from "@/components/groups/GroupCard";
 import { buildMetadata } from "@/lib/seo";
 import { routes } from "@/lib/routes";
 import { PageSections, PersonCard } from "@/components/sections/PageSections";
@@ -22,7 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ParishPage() {
-  const [settings, page, churches, people] = await Promise.all([getSettings(), getPage(ABOUT_SLUG), getChurches(), getPeople()]);
+  const [settings, page, churches, people, groups] = await Promise.all([getSettings(), getPage(ABOUT_SLUG), getChurches(), getPeople(), getGroups()]);
+  // US-012: the children's groups and the councils (ŽPS, ŽGS …) have their own sections here.
+  const featured = (["otroci", "sveti"] as const).map((c) => ({ category: c, groups: groups.filter((g) => g.category === c) })).filter((x) => x.groups.length);
 
   const clergy = people.filter((p) => ["pastor", "assistant", "helper", "deacon"].includes(p.role));
 
@@ -57,6 +61,19 @@ export default async function ParishPage() {
           </Container>
         </Section>
       ) : null}
+
+      {featured.map((x) => (
+        <Section key={x.category}>
+          <Container>
+            <SectionHeading title={CATEGORY_LABEL[x.category]} action={{ label: "Vse skupine", href: routes.groupsOf(x.category) }} />
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" data-category={x.category}>
+              {x.groups.map((g) => (
+                <GroupCard key={g._id} group={g} />
+              ))}
+            </ul>
+          </Container>
+        </Section>
+      ))}
 
       {/* Only the way to the groups (ZUP-26); "Skupine" in the main menu leads to the same page. */}
       <Section>
