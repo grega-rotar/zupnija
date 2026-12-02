@@ -502,6 +502,23 @@ a.tile:hover {
   color: var(--ink2);
   letter-spacing: -0.02em;
 }
+.saint {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink2);
+  letter-spacing: -0.01em;
+}
+/* "Svetnik dneva:", "Misel dneva:" (US-003): a small label before the text. */
+.dayLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink3);
+}
+.saint .dayLabel {
+  display: inline;
+}
 .verse {
   font-size: clamp(20px, 1.9vw, 25px);
   font-weight: 500;

@@ -9,7 +9,24 @@ describe("parseOsnovniPodatki [unit]", () => {
       title: "Sv. Simon in Juda Tadej, apostola",
       rank: "praznik",
       gospelLine: "»Poklical je k sebi svoje učence in si jih je izmed njih izbral dvanajst, katere je imenoval tudi apostole.« (Lk 6,13)",
+      saint: "Sv. Simon in Juda Tadej, apostola",
+      thought: "»Poklical je k sebi svoje učence in si jih je izmed njih izbral dvanajst, katere je imenoval tudi apostole.« (Lk 6,13)",
     });
+  });
+
+  it("saint and thought of the day (US-003): the saint's memorial on a weekday; none on an ordinary day", () => {
+    expect(parseOsnovniPodatki(fixture, "2026-01-17", "ljubljana")?.saint).toBe("Sv. Anton Puščavnik");
+    expect(parseOsnovniPodatki(fixture, "2026-11-01", "ljubljana")?.saint).toBe("Vsi sveti");
+    const ordinary = parseOsnovniPodatki(fixture, "2026-10-27", "ljubljana");
+    expect(ordinary?.saint).toBeNull();
+    expect(ordinary?.thought).toBe(ordinary?.gospelLine ?? null);
+    // A feast that names no saint.
+    expect(parseOsnovniPodatki(fixture, "2026-05-08", "ljubljana")?.saint).toBeNull();
+  });
+
+  it("no Gospel line: thought is null", () => {
+    const file = { data: [{ id: "1", opis: "Sv. Neki" }], map: [{ selektor: "2026-12-02-ljubljana-noben", data_ids: ["1"] }] };
+    expect(parseOsnovniPodatki(file, "2026-12-02")).toMatchObject({ saint: "Sv. Neki", thought: null, gospelLine: null });
   });
 
   it("an ordinary weekday has no rank", () => {

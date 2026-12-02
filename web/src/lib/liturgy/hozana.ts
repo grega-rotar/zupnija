@@ -29,10 +29,18 @@ export type HozanaDay = {
   rank: string | null;
   /** "»Poklical je k sebi svoje učence …« (Lk 6,13)" */
   gospelLine: string | null;
+  /** "Svetnik dneva" (US-003): the day's saint or saints, "Sv. Simon in Juda Tadej, apostola"; null on a day without one. */
+  saint: string | null;
+  /** "Misel dneva": the Gospel line until api.php gives a thought of its own (PRD §9 Open question 1). */
+  thought: string | null;
 };
 
 type Entry = { id: string; opis?: string; teza_opis?: string; vrstica?: string };
 type OsnovniPodatki = { data?: Entry[]; map?: { selektor: string; data_ids: string[] }[] };
+
+/** A title that names saints (or the blessed): "Sv. Anton Puščavnik", "Vsi sveti", "Bl. Anton Martin Slomšek". */
+const SAINT = /^(sv\.|sveti|sveta|sveto|svete|bl\.|blaženi|blažena|vsi sveti)(?=\s|$)/iu;
+export const isSaintTitle = (title: string) => SAINT.test(title.trim());
 
 /** Higher wins when a day has two entries (a weekday and the saint's memorial). */
 const RANK_ORDER: Record<string, number> = { "slovesni praznik": 3, praznik: 2, "obvezni god": 1 };
@@ -55,8 +63,17 @@ export function parseOsnovniPodatki(json: unknown, date: IsoDate, diocese = DIOC
   const ids = file.map.find((x) => x.selektor === `${date}-${diocese}-${ORDER}`)?.data_ids ?? [];
   const entries = ids.map((id) => file.data!.find((x) => x.id === id)).filter((x): x is Entry => Boolean(x?.opis?.trim()));
   if (!entries.length) return null;
-  const best = entries.reduce((a, b) => ((RANK_ORDER[b.teza_opis ?? ""] ?? 0) > (RANK_ORDER[a.teza_opis ?? ""] ?? 0) ? b : a));
-  return { title: best.opis!.trim(), rank: best.teza_opis?.trim() || null, gospelLine: best.vrstica?.trim() || null };
+  const higher = (a: Entry, b: Entry) => ((RANK_ORDER[b.teza_opis ?? ""] ?? 0) > (RANK_ORDER[a.teza_opis ?? ""] ?? 0) ? b : a);
+  const best = entries.reduce(higher);
+  const saints = entries.filter((x) => isSaintTitle(x.opis!));
+  const gospelLine = best.vrstica?.trim() || null;
+  return {
+    title: best.opis!.trim(),
+    rank: best.teza_opis?.trim() || null,
+    gospelLine,
+    saint: saints.length ? saints.reduce(higher).opis!.trim() : null,
+    thought: gospelLine,
+  };
 }
 
 let memory: { at: number; json: unknown } | null = null;

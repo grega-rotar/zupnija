@@ -89,11 +89,11 @@ export default async function ReadingsPage({ searchParams }: Props) {
   );
 }
 
-/** The liturgical day: rank, title, Sunday name and the Gospel line. */
+/** The liturgical day: rank, title, Sunday name, the saint and the thought of the day (the Gospel line). */
 function DayTile({ liturgy, readings }: { liturgy: LiturgicalDay | null; readings: Readings }) {
   const title = liturgy?.title ?? (readings.available ? readings.title : null);
   const rank = liturgy?.rank ?? (readings.available ? readings.rank : null);
-  const line = liturgy?.gospelLine ?? (readings.available ? readings.gospelLine : null);
+  const line = liturgy?.thought ?? (readings.available ? readings.gospelLine : null);
   if (!title && !line) return null;
   // "»…« (Lk 6,13)": the reference set apart from the line.
   const verse = line?.match(/^(.*?)\s*(?:\(([^()]+)\))?$/);
@@ -105,8 +105,14 @@ function DayTile({ liturgy, readings }: { liturgy: LiturgicalDay | null; reading
           {[rank ? capitalise(rank) : null, liturgy?.sundayName && liturgy.sundayName !== title ? liturgy.sundayName : null].filter(Boolean).join(" · ")}
         </p>
       ) : null}
+      {liturgy?.saint ? (
+        <p className="mt-3 text-small font-semibold text-ink-2">
+          <span className="font-medium text-ink-3">Svetnik dneva:</span> {liturgy.saint}
+        </p>
+      ) : null}
       {verse ? (
         <p className="mx-auto mt-5 max-w-[34rem] text-balance text-[1.25rem] font-medium leading-snug tracking-[-0.02em] text-ink-2">
+          <span className="mb-1.5 block text-[0.8125rem] font-semibold tracking-normal text-ink-3">Misel dneva:</span>
           {verse[1]}
           {verse[2] ? <span className="mt-1.5 block text-[0.8125rem] font-semibold tracking-normal text-gold-ink">{verse[2]}</span> : null}
         </p>

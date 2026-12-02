@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     globalSetup: ["src/test/global-setup.ts"],
     setupFiles: ["src/test/setup.ts"],
     env: { DATABASE_URL: `${base}/${testDb}`, TEST_NOW: "2026-10-27T10:00:00+01:00", TEST_DB: testDb, TEST_DATABASE_BASE: base },

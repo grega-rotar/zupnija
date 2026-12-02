@@ -23,6 +23,10 @@ export type LiturgicalDay = {
   /** Sundays, from the bulletin: "30. nedelja med letom". */
   sundayName: string | null;
   gospelLine: string | null;
+  /** "Svetnik dneva" from hozana.si (US-003); null when the day has none or hozana is down. */
+  saint: string | null;
+  /** "Misel dneva": today the Gospel line (bulletin, else hozana.si); null when there is none. */
+  thought: string | null;
   readings: Reading[];
   source: "oznanila" | "hozana";
   /** The day on hozana.si, for "Preberi današnja berila". */
@@ -68,9 +72,10 @@ export async function getLiturgicalDay(date: IsoDate): Promise<LiturgicalDay | n
     // The bulletin has no rank; hozana's is used when it names the same day.
     const hz = await hozanaDay(date);
     const rank = hz && hz.title.toLowerCase() === cal.title.toLowerCase() ? hz.rank : null;
-    return { date, title: cal.title, rank, sundayName: cal.sundayName, gospelLine: cal.gospel || hz?.gospelLine || null, readings, source: "oznanila", url };
+    const gospelLine = cal.gospel || hz?.gospelLine || null;
+    return { date, title: cal.title, rank, sundayName: cal.sundayName, gospelLine, saint: hz?.saint ?? null, thought: gospelLine, readings, source: "oznanila", url };
   }
   const hz = await hozanaDay(date);
   if (!hz) return null;
-  return { date, title: hz.title, rank: hz.rank, sundayName: null, gospelLine: hz.gospelLine, readings, source: "hozana", url };
+  return { date, title: hz.title, rank: hz.rank, sundayName: null, gospelLine: hz.gospelLine, saint: hz.saint, thought: hz.thought, readings, source: "hozana", url };
 }

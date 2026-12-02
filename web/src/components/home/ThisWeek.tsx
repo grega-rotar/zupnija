@@ -58,8 +58,8 @@ function LiturgyTile({ date, liturgy }: { date: IsoDate; liturgy: LiturgicalDay 
       </article>
     );
   }
-  // "»…« (Lk 6,13)": the reference set apart from the line.
-  const verse = liturgy.gospelLine?.match(/^(.*?)\s*(\([^()]+\))?$/);
+  // "Misel dneva" (US-003): "»…« (Lk 6,13)", the reference set apart from the line.
+  const verse = liturgy.thought?.match(/^(.*?)\s*(\([^()]+\))?$/);
   return (
     <article className={cn(s.tile, s.lit, s.reveal)} data-reveal>
       <span className={s.tag}>
@@ -68,9 +68,14 @@ function LiturgyTile({ date, liturgy }: { date: IsoDate; liturgy: LiturgicalDay 
       </span>
       <h3>{liturgy.title}</h3>
       {liturgy.sundayName && liturgy.sundayName !== liturgy.title ? <p className={s.sundayName}>{liturgy.sundayName}</p> : null}
+      {liturgy.saint ? (
+        <p className={s.saint}>
+          <span className={s.dayLabel}>Svetnik dneva:</span> {liturgy.saint}
+        </p>
+      ) : null}
       {verse ? (
         <p className={s.verse}>
-          {verse[1]} {verse[2] ? <span className={s.verseRef}>{verse[2].slice(1, -1)}</span> : null}
+          <span className={s.dayLabel}>Misel dneva:</span> {verse[1]} {verse[2] ? <span className={s.verseRef}>{verse[2].slice(1, -1)}</span> : null}
         </p>
       ) : null}
       {liturgy.readings.length ? (
