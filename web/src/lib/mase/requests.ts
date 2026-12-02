@@ -23,12 +23,26 @@ import type { IntentionKind } from "./format";
 const r = schema.intentionRequests;
 
 // ── The public form ─────────────────────────────────────────────────────────
+/** Monday first, as the old parish form asked "Kateri dan v tednu". 0 = Sunday, as in mass_schedule_entries. */
+export const WEEKDAYS: [string, string][] = [
+  ["1", "ponedeljek"],
+  ["2", "torek"],
+  ["3", "sreda"],
+  ["4", "četrtek"],
+  ["5", "petek"],
+  ["6", "sobota"],
+  ["0", "nedelja"],
+];
+const WEEKDAY_NAME = Object.fromEntries(WEEKDAYS);
+
 export const intentionRequestSchema = z.object({
   name: fields.text("Vpišite svoje ime.", 120),
   contact: fields.contact(),
   text: fields.text("Vpišite, za koga naj se daruje maša.", 200, "Namen je predolg (največ 200 znakov)."),
   date: fields.optionalDate("Datum ni pravilen.", { future: "Izberite datum v prihodnosti." }),
   church: fields.optional(80),
+  weekday: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.enum(["0", "1", "2", "3", "4", "5", "6"]).optional()),
+  elsewhere: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.enum(["da", "ne"]).optional()),
   note: fields.optional(1000),
 });
 
@@ -47,13 +61,19 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
       const church = p.church
         ? (await dbx.select().from(schema.churches).where(eq(schema.churches.slug, p.church)))[0] ?? null
         : null;
+      const weekday = p.weekday ? WEEKDAY_NAME[p.weekday] : undefined;
+      const elsewhere = p.elsewhere ? (p.elsewhere === "da" ? "da" : "ne") : undefined;
+      // The editor reads these in the request's note; no own columns.
+      const note = [weekday ? `Dan v tednu: ${weekday}` : null, elsewhere ? `Lahko tudi v drugi cerkvi v Sloveniji: ${elsewhere}` : null, p.note]
+        .filter(Boolean)
+        .join("\n");
       await dbx.insert(r).values({
         name: p.name,
         contact: p.contact,
         text: p.text,
         preferredDate: p.date ?? null,
         churchSlug: church?.slug ?? null,
-        note: p.note ?? null,
+        note: note || null,
         createdAt: now(),
       });
       await mailParish(
@@ -62,6 +82,8 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
           ["Namen", p.text],
           ["Želeni datum", p.date ? formatDate(p.date) : "ni naveden"],
           ["Cerkev", church?.shortName],
+          ["Dan v tednu", weekday],
+          ["Lahko tudi drugje v Sloveniji", elsewhere],
           ["Ime", p.name],
           ["Kontakt", p.contact],
         ],

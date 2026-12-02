@@ -7,6 +7,7 @@ import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/ui/Icon";
 import s from "./Header.module.css";
+import { ParishLogo } from "@/components/ui/ParishLogo";
 
 export type NavLink = { label: string; href: string };
 
@@ -75,9 +76,7 @@ export function Nav({ parishName, links, more, give }: Props) {
       <div className={s.bar}>
         <header className={cn(s.nav, solid && s.solid)}>
           <Link href={routes.home} className={s.brand} aria-label={`${parishName}, domov`}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 2.5v19M6 8h12" />
-            </svg>
+            <ParishLogo size={24} />
             {parishName}
           </Link>
           <nav aria-label="Glavni meni" className={s.desk}>

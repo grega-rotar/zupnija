@@ -51,6 +51,16 @@ describe("Mass-intention requests (US-007)", () => {
     expect(await countNewIntentionRequests()).toBe(1);
   });
 
+  it("the day of the week and 'drugje v Sloveniji' go into the note and the mail", async () => {
+    const r = await submitIntentionRequest({ ...ANA, weekday: "2", elsewhere: "da" }, { ip: "1.1.1.1" });
+    expect(r.ok).toBe(true);
+    const [row] = await requests();
+    expect(row.note).toBe("Dan v tednu: torek\nLahko tudi v drugi cerkvi v Sloveniji: da\nČe gre, ob 10. uri.");
+    expect(devOutbox()[0].text).toContain("Dan v tednu: torek");
+    const bad = await submitIntentionRequest({ ...ANA, weekday: "9" }, { ip: "1.1.1.1" });
+    expect(bad.ok).toBe(false);
+  });
+
   it("date and church are optional; a contact is required", async () => {
     expect((await submitIntentionRequest({ name: "Ana", contact: "ana@example.com", text: "v zahvalo" }, { ip: "1.1.1.1" })).ok).toBe(true);
     const r = await submitIntentionRequest({ name: "Ana", contact: "", text: "v zahvalo" }, { ip: "1.1.1.1" });

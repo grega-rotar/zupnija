@@ -3,8 +3,9 @@
 import { useActionState, useId, useState } from "react";
 import { buttonClassName } from "@/components/ui/primitives";
 import { enrolAction } from "@/lib/forms/submit";
+import { RULES, RULES_INTRO, RULES_TITLE } from "@/lib/verouk/rules";
 import type { FormResult } from "@/lib/forms/public";
-import { CheckField, errorOf, Fieldset, FormError, FormSuccess, Honeypot, SelectField, TextField, valueOf, valuesOf } from "./kit";
+import { CheckField, errorOf, Fieldset, FormError, FormSuccess, Honeypot, RadioField, SelectField, TextField, valueOf, valuesOf } from "./kit";
 
 export type EnrolmentGroup = { id: number; name: string };
 
@@ -13,20 +14,32 @@ const ACTIVITIES: [string, string][] = [
   ["pevski_zbor", "Otroški pevski zbor"],
   ["skavti", "Skavti"],
 ];
-const GRADES = Array.from({ length: 9 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}. razred` }));
+const GRADES = ["prvi", "drugi", "tretji", "četrti", "peti", "šesti", "sedmi", "osmi", "deveti"].map((o, i) => ({ value: String(i + 1), label: `${i + 1}. (${o})` }));
+const STATUSES = [
+  { value: "da", label: "DA, otrok je že vpisan" },
+  { value: "ne", label: "NE, tokrat otroka vpisujem prvič" },
+  { value: "sprememba", label: "Otrok je že vpisan, vendar želim spremeniti določene podatke." },
+];
+const YES_NO = [
+  { value: "da", label: "DA" },
+  { value: "ne", label: "NE" },
+];
+const SEXES = [
+  { value: "decek", label: "Deček" },
+  { value: "deklica", label: "Deklica" },
+];
 
 /**
  * The Verouk enrolment (US-006). After a successful submit, "Dodaj še enega
  * otroka" opens a fresh form with the parents' fields already filled in.
  */
-export function EnrolmentForm({ groups, rulesHref }: { groups: EnrolmentGroup[]; rulesHref?: string | null }) {
+export function EnrolmentForm({ groups }: { groups: EnrolmentGroup[] }) {
   const [round, setRound] = useState(0);
   const [seed, setSeed] = useState<Record<string, string>>({});
   return (
     <Round
       key={round}
       groups={groups}
-      rulesHref={rulesHref}
       seed={seed}
       onAnother={(values) => {
         setSeed(values);
@@ -38,12 +51,10 @@ export function EnrolmentForm({ groups, rulesHref }: { groups: EnrolmentGroup[];
 
 function Round({
   groups,
-  rulesHref,
   seed,
   onAnother,
 }: {
   groups: EnrolmentGroup[];
-  rulesHref?: string | null;
   seed: Record<string, string>;
   onAnother: (values: Record<string, string>) => void;
 }) {
@@ -71,31 +82,60 @@ function Round({
       <FormError state={state} />
       {closed ? null : (
         <>
-          <Fieldset legend="Otrok">
+          <Fieldset legend="Vpis">
+            <TextField {...f("email")} label="E-pošta" required type="email" inputMode="email" autoComplete="email" hint="Sem pošljemo potrdilo o vpisu." />
             <div className="grid gap-5 sm:grid-cols-2">
-              <TextField {...f("childFirstName")} label="Ime" required autoComplete="off" />
-              <TextField {...f("childLastName")} label="Priimek" required autoComplete="off" />
-              <TextField {...f("birthDate")} label="Datum rojstva" required type="date" />
-              <TextField {...f("birthPlace")} label="Kraj rojstva" required />
-              <TextField {...f("baptismDate")} label="Datum krsta" type="date" />
-              <TextField {...f("baptismParish")} label="Župnija krsta" />
+              <TextField {...f("childFirstName")} label="Ime otroka" required autoComplete="off" />
+              <TextField {...f("childLastName")} label="Priimek otroka" required autoComplete="off" />
             </div>
-            <TextField {...f("address")} label="Naslov" required autoComplete="street-address" hint="Ulica in hišna številka, pošta in kraj" />
+            <RadioField {...f("grade")} label="V kateri razred želite vpisati otroka?" required options={GRADES} columns />
+            <RadioField {...f("status")} label="Ali ta vaš otrok že obiskuje verouk v župniji Pirniče?" required options={STATUSES} />
           </Fieldset>
 
-          <Fieldset legend="Razred in skupina">
+          <Fieldset legend="Biografski podatki">
+            <RadioField {...f("sex")} label="Otrokov spol" required options={SEXES} />
             <div className="grid gap-5 sm:grid-cols-2">
-              <SelectField {...f("grade")} label="Razred v šolskem letu" required options={GRADES} placeholder="Izberite razred" />
-              {groups.length ? (
-                <SelectField
-                  {...f("groupId")}
-                  label="Skupina verouka"
-                  required
-                  options={groups.map((g) => ({ value: String(g.id), label: g.name }))}
-                  placeholder="Izberite skupino"
-                />
-              ) : null}
+              <TextField {...f("birthDate")} label="Datum rojstva" required type="date" />
+              <TextField {...f("birthPlace")} label="Kraj rojstva" required />
+              <TextField {...f("baptismDate")} label="Datum krsta" required type="date" />
+              <TextField {...f("baptismParish")} label="Župnija krsta" required />
+              <TextField {...f("patronSaint")} label="Otrokov nebeški zavetnik (svetnik)" required />
+              <TextField {...f("nameDay")} label="Kdaj ima otrok god?" required placeholder="npr. 24. junij" />
             </div>
+            <TextField {...f("address")} label="Naslov bivališča (ulica in številka)" required autoComplete="street-address" />
+            <div className="grid gap-5 sm:grid-cols-[10rem_1fr]">
+              <TextField {...f("postCode")} label="Poštna številka" required inputMode="numeric" autoComplete="postal-code" />
+              <TextField {...f("postTown")} label="Pošta" required autoComplete="address-level2" />
+            </div>
+            <TextField {...f("homeParish")} label="Iz katere župnije prihaja otrok?" required />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField {...f("fatherFirstName")} label="Ime očeta" autoComplete="off" />
+              <TextField {...f("fatherLastName")} label="Priimek očeta" autoComplete="off" />
+              <TextField {...f("motherFirstName")} label="Ime matere" required autoComplete="off" />
+              <TextField {...f("motherLastName")} label="Priimek matere" required autoComplete="off" />
+              <TextField {...f("motherMaidenName")} label="Dekliški priimek matere" autoComplete="off" />
+            </div>
+          </Fieldset>
+
+          <Fieldset legend="Kontaktni podatki">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField {...f("phone1")} label="Telefonska št. (1.)" required type="tel" inputMode="tel" autoComplete="tel" />
+              <TextField {...f("phone2")} label="Telefonska št. (2.)" type="tel" inputMode="tel" autoComplete="off" />
+              <TextField {...f("email1")} label="E-poštni naslov (1.)" required type="email" inputMode="email" autoComplete="email" />
+              <TextField {...f("email2")} label="E-poštni naslov (2.)" type="email" inputMode="email" autoComplete="off" />
+            </div>
+          </Fieldset>
+
+          <Fieldset legend={groups.length ? "Skupina in dejavnosti" : "Dejavnosti"}>
+            {groups.length ? (
+              <SelectField
+                {...f("groupId")}
+                label="Skupina verouka"
+                required
+                options={groups.map((g) => ({ value: String(g.id), label: g.name }))}
+                placeholder="Izberite skupino"
+              />
+            ) : null}
             <div role="group" aria-labelledby={`${id}-acts`}>
               <p id={`${id}-acts`} className="mb-1.5 text-small font-medium text-ink">
                 Otrok bi rad sodeloval tudi pri <span className="font-normal text-ink-3">(neobvezno)</span>
@@ -108,40 +148,36 @@ function Round({
             </div>
           </Fieldset>
 
-          <Fieldset legend="Starši" sub="Vpišite vsaj enega od staršev. Na vsak e-poštni naslov pošljemo potrdilo.">
-            <div className="grid gap-5 sm:grid-cols-3">
-              <TextField {...f("fatherName")} label="Oče" placeholder="Ime in priimek" autoComplete="off" />
-              <TextField {...f("fatherEmail")} label="E-pošta" type="email" inputMode="email" autoComplete="off" />
-              <TextField {...f("fatherPhone")} label="Mobilni telefon" type="tel" inputMode="tel" autoComplete="off" />
-              <TextField {...f("motherName")} label="Mati" placeholder="Ime in priimek" autoComplete="off" />
-              <TextField {...f("motherEmail")} label="E-pošta" type="email" inputMode="email" autoComplete="off" />
-              <TextField {...f("motherPhone")} label="Mobilni telefon" type="tel" inputMode="tel" autoComplete="off" />
-            </div>
-          </Fieldset>
-
-          <Fieldset legend="Soglasja">
-            <CheckField id={`${id}-photoArchive`} name="photoArchive" label="Fotografije otroka pri verouku smemo hraniti v župnijskem arhivu." defaultChecked={v("photoArchive") === "on"} />
-            <CheckField id={`${id}-photoPublish`} name="photoPublish" label="Fotografije otroka smemo objaviti na spletni strani in v oznanilih." defaultChecked={v("photoPublish") === "on"} />
-            <CheckField
-              id={`${id}-rules`}
-              name="rules"
-              error={err("rules")}
-              defaultChecked={v("rules") === "on"}
-              label={
-                <>
-                  Poznam in sprejemam{" "}
-                  {rulesHref ? (
-                    <a href={rulesHref} className="font-medium text-gold-ink underline underline-offset-2" target="_blank" rel="noopener noreferrer">
-                      pravila veroučne šole
-                    </a>
-                  ) : (
-                    "pravila veroučne šole"
-                  )}
-                  .
-                </>
-              }
+          <Fieldset legend="Splošna določila">
+            <RadioField
+              {...f("photoArchive")}
+              label="Soglašate, da se vašega otroka na dejavnostih, povezanih z župnijskim veroukom, lahko fotografira za namen arhiva Župnije Pirniče?"
+              required
+              options={YES_NO}
             />
-            <TextField {...f("notes")} label="Opomba" rows={3} hint="Npr. alergije ali kaj, kar naj katehist ve." />
+            <RadioField
+              {...f("photoPublish")}
+              label="Soglašate, da se fotografije vašega otroka lahko objavi na spletni strani Župnije Pirniče, v župnijski cerkvi ali v župnijskih tiskanih medijih?"
+              required
+              options={YES_NO}
+            />
+            <TextField
+              {...f("notes")}
+              label="Ali ima otrok kakšne učne ali druge posebnosti, za katere je dobro, da jih poznamo? Prosimo, na kratko jih opišite."
+              rows={3}
+            />
+            <section aria-labelledby={`${id}-rules`} className="rounded-md bg-paper-2 p-5 text-small text-ink-2">
+              <h3 id={`${id}-rules`} className="font-bold text-ink">
+                {RULES_TITLE}
+              </h3>
+              <p className="mt-1 font-medium text-ink">{RULES_INTRO}</p>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+                {RULES.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ol>
+            </section>
+            <RadioField {...f("rules")} label="Se strinjate z navedenim pravilnikom?" required options={YES_NO} />
           </Fieldset>
         </>
       )}

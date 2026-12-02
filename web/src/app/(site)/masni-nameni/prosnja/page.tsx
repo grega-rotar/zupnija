@@ -15,10 +15,24 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ settings, title: "Prošnja za mašni namen", description: "Prosite za mašni namen v župniji Pirniče.", path: "/masni-nameni/prosnja" });
 }
 
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const DAY_SHORT = ["ne", "po", "to", "sr", "če", "pe", "so"];
+
 /** Ask for a Mass intention online (US-007). Honest copy: it is a request, not a booking; no payment online. */
 export default async function IntentionRequestPage() {
   const c = schema.churches;
-  const [settings, churches] = await Promise.all([getSettings(), db.select({ slug: c.slug, name: c.shortName }).from(c).orderBy(asc(c.position))]);
+  const m = schema.massScheduleEntries;
+  const [settings, list, schedule] = await Promise.all([
+    getSettings(),
+    db.select({ id: c.id, slug: c.slug, name: c.shortName }).from(c).orderBy(asc(c.position)),
+    db.select({ churchId: m.churchId, weekdays: m.weekdays, validUntil: m.validUntil }).from(m),
+  ]);
+  // "to, sr, če, so, ne": the church's regular mass days, Monday first.
+  const t = today();
+  const churches = list.map(({ slug, name, id }) => {
+    const days = new Set(schedule.filter((e) => e.churchId === id && (!e.validUntil || e.validUntil >= t)).flatMap((e) => e.weekdays));
+    return { slug, name, days: DAY_ORDER.filter((d) => days.has(d)).map((d) => DAY_SHORT[d]).join(", ") };
+  });
 
   return (
     <FormPage
@@ -29,7 +43,7 @@ export default async function IntentionRequestPage() {
           Za koga naj se daruje
         </>
       }
-      intro="Prošnja še ni potrjen namen. Župnik vas bo poklical ali vam pisal. Dar za mašo prinesete v župnišče."
+      intro="Prošnja še ni potrjen namen. Župnik vas bo poklical ali vam pisal, da uskladite termin."
       aside={
         <>
           <AsideTile title="Kako poteka" warm>

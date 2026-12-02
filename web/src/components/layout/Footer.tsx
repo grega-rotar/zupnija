@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { SETTINGS_QUERY_RESULT } from "@/sanity/types.generated";
 import { routes } from "@/lib/routes";
@@ -7,6 +8,8 @@ import { telHref } from "@/lib/links";
 import { today } from "@/lib/clock";
 import { PrayerFooterLink } from "@/components/home/PrayerLink";
 import { WEEKDAY_LABEL, type Weekday, formatTime } from "@/lib/dates";
+import { ParishLogo } from "@/components/ui/ParishLogo";
+import crest from "./nadskofija-ljubljana.png";
 
 const more = [
   { label: "Svete maše", href: routes.masses },
@@ -31,9 +34,7 @@ export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null })
     <footer className="mx-auto mt-auto w-full max-w-[1240px] px-6 pb-16 pt-24 text-[14px] leading-[1.6] text-ink-3 md:pt-40">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgb(14_14_16/0.07)] pb-7">
         <Link href={routes.home} className="inline-flex min-h-11 items-center gap-2.5 text-[17px] font-bold tracking-[-0.025em] text-ink">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 2.5v19M6 8h12" />
-          </svg>
+          <ParishLogo size={24} />
           {name}
           <span className="ml-0.5 hidden font-medium text-ink-3 md:inline">pod Šmarno goro</span>
         </Link>
@@ -52,7 +53,12 @@ export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null })
             {lines.map((l) => (
               <p key={l}>{l}</p>
             ))}
-            {settings?.diocese ? <p>{settings.diocese}</p> : null}
+            {settings?.diocese ? (
+              <p className="mt-3 flex items-center gap-2.5">
+                <Image src={crest} alt="" width={28} height={33} className="shrink-0" />
+                {settings.diocese}
+              </p>
+            ) : null}
           </address>
         </div>
         <div>

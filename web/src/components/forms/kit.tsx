@@ -179,6 +179,53 @@ export function CheckField({
   );
 }
 
+/** One question with a list of radio buttons (one answer). */
+export function RadioField({
+  id,
+  name,
+  label,
+  error,
+  hint,
+  required,
+  className,
+  options,
+  defaultValue,
+  columns,
+}: Common & { options: { value: string; label: string }[]; defaultValue?: string; columns?: boolean }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={`${id}-label`}
+      aria-required={required || undefined}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, error, hint)}
+      className={className}
+    >
+      <p id={`${id}-label`} className="mb-1.5 text-small font-medium text-ink">
+        {label}
+        {!required ? <span className="font-normal text-ink-3"> (neobvezno)</span> : null}
+      </p>
+      <div className={columns ? "grid gap-x-6 sm:grid-cols-3" : "space-y-0.5"}>
+        {options.map((o) => (
+          <label key={o.value} htmlFor={`${id}-${o.value}`} className="flex cursor-pointer items-start gap-3 rounded-sm py-1 text-body text-ink-2">
+            <input
+              id={`${id}-${o.value}`}
+              type="radio"
+              name={name}
+              value={o.value}
+              defaultChecked={defaultValue === o.value}
+              className="mt-1 size-5 shrink-0 cursor-pointer accent-[var(--color-moss)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold/40"
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </div>
+      <Hint id={id} hint={hint} />
+      <FieldError id={`${id}-error`} text={error} />
+    </div>
+  );
+}
+
 /** The honeypot: hidden from people, filled by bots (src/lib/forms/public.ts). */
 export function Honeypot({ id }: { id: string }) {
   return (

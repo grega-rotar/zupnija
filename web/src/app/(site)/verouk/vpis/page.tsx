@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { getCatechesis, getSettings } from "@/sanity/data";
+import { getSettings } from "@/sanity/data";
 import { buildMetadata } from "@/lib/seo";
 import { routes } from "@/lib/routes";
 import { closedMessage, isEnrolmentOpen, schoolYear, shortYear } from "@/lib/verouk/enrolment";
@@ -17,13 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Online Verouk enrolment (US-006). */
 export default async function EnrolmentPage() {
   const g = schema.catechesisGroups;
-  const [open, groups, { page }] = await Promise.all([
-    isEnrolmentOpen(),
-    db.select({ id: g.id, name: g.name }).from(g).orderBy(asc(g.position), asc(g.id)),
-    getCatechesis(),
-  ]);
+  const [open, groups] = await Promise.all([isEnrolmentOpen(), db.select({ id: g.id, name: g.name }).from(g).orderBy(asc(g.position), asc(g.id))]);
   const sy = shortYear(schoolYear());
-  const rules = (page?.documents ?? []).find((d) => /pravil/i.test(d.title ?? "") && d.file?.asset?.url);
 
   return (
     <FormPage
@@ -52,7 +47,7 @@ export default async function EnrolmentPage() {
       }
     >
       {open ? (
-        <EnrolmentForm groups={groups} rulesHref={rules?.file?.asset?.url ?? null} />
+        <EnrolmentForm groups={groups} />
       ) : (
         <div role="status" className="rounded-md bg-paper-2 p-5 text-body text-ink">
           {closedMessage()}

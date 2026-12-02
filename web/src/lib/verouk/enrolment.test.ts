@@ -15,25 +15,36 @@ const rows = () => db.select().from(schema.catechesisEnrolments);
 
 /** PRD §10 style seed data: both parents, a 4th-grader in 4.–6. razred. */
 const valid = () => ({
-  fatherName: "Marko Kralj",
-  fatherEmail: "marko@example.com",
-  fatherPhone: "041 111 222",
-  motherName: "Ana Kralj",
-  motherEmail: "ana@example.com",
-  motherPhone: "041 123 456",
+  email: "ana@example.com",
+  status: "ne",
+  sex: "decek",
+  fatherFirstName: "Marko",
+  fatherLastName: "Kralj",
+  motherFirstName: "Ana",
+  motherLastName: "Kralj",
+  motherMaidenName: "Novak",
+  phone1: "041 123 456",
+  phone2: "041 111 222",
+  email1: "ana@example.com",
+  email2: "marko@example.com",
   childFirstName: "Žiga",
   childLastName: "Kralj",
   birthDate: "2017-03-14",
   birthPlace: "Ljubljana",
   baptismDate: "2017-06-04",
   baptismParish: "Pirniče",
-  address: "Cesta v Zbilje 1, 1215 Medvode",
+  patronSaint: "sv. Žiga",
+  nameDay: "2. maj",
+  address: "Cesta v Zbilje 1",
+  postCode: "1215",
+  postTown: "Medvode",
+  homeParish: "Pirniče",
   grade: "4",
   groupId: String(s.groups.g46),
   activities: ["ministranti", "skavti"],
-  photoArchive: "on",
-  photoPublish: "",
-  rules: "on",
+  photoArchive: "da",
+  photoPublish: "ne",
+  rules: "da",
 });
 
 describe("Verouk enrolment (US-006)", () => {
@@ -50,19 +61,28 @@ describe("Verouk enrolment (US-006)", () => {
     const [row] = await rows();
     expect(row).toMatchObject({ number: "V-2026-0001", schoolYear: "2026/2027", childName: "Žiga Kralj", grade: 4, groupId: s.groups.g46, status: "new" });
     expect(row.data).toMatchObject({
+      email: "ana@example.com",
+      status: "ne",
+      sex: "decek",
+      patronSaint: "sv. Žiga",
+      nameDay: "2. maj",
+      postCode: "1215",
+      postTown: "Medvode",
+      homeParish: "Pirniče",
+      motherMaidenName: "Novak",
       fatherName: "Marko Kralj",
-      fatherEmail: "marko@example.com",
-      fatherPhone: "041 111 222",
       motherName: "Ana Kralj",
-      motherEmail: "ana@example.com",
-      motherPhone: "041 123 456",
+      phone1: "041 123 456",
+      phone2: "041 111 222",
+      email1: "ana@example.com",
+      email2: "marko@example.com",
       childFirstName: "Žiga",
       childLastName: "Kralj",
       birthDate: "2017-03-14",
       birthPlace: "Ljubljana",
       baptismDate: "2017-06-04",
       baptismParish: "Pirniče",
-      address: "Cesta v Zbilje 1, 1215 Medvode",
+      address: "Cesta v Zbilje 1",
       activities: ["ministranti", "skavti"],
       photoArchive: true,
       photoPublish: false,
@@ -75,7 +95,7 @@ describe("Verouk enrolment (US-006)", () => {
 
   it("sends the parish one mail and each parent a confirmation", async () => {
     const r = await submitEnrolment(valid(), { ip: "1.1.1.1" });
-    expect(r).toMatchObject({ ok: true, message: "Hvala, vpis je oddan. Potrdilo smo poslali na marko@example.com in ana@example.com. Številka vpisa je V-2026-0001." });
+    expect(r).toMatchObject({ ok: true, message: "Hvala, vpis je oddan. Potrdilo smo poslali na ana@example.com in marko@example.com. Številka vpisa je V-2026-0001." });
     const mails = devOutbox();
     expect(mails).toHaveLength(3);
     const parish = mails.filter((m) => m.to === PARISH);
@@ -85,13 +105,13 @@ describe("Verouk enrolment (US-006)", () => {
     for (const m of confirm) expect(m.text).toContain("V-2026-0001");
   });
 
-  it("keeps the parents for 'Dodaj še enega otroka' and works with one parent only", async () => {
+  it("keeps the parents for 'Dodaj še enega otroka' and works without the father", async () => {
     const r = await submitEnrolment(valid(), { ip: "1.1.1.1" });
-    expect(r.ok && r.values).toMatchObject({ fatherName: "Marko Kralj", motherEmail: "ana@example.com", address: "Cesta v Zbilje 1, 1215 Medvode" });
+    expect(r.ok && r.values).toMatchObject({ fatherFirstName: "Marko", email1: "ana@example.com", address: "Cesta v Zbilje 1", postCode: "1215" });
     expect(r.ok && r.values && "childFirstName" in r.values).toBe(false);
 
     clearDevOutbox();
-    const one = { ...valid(), fatherName: "", fatherEmail: "", fatherPhone: "" };
+    const one = { ...valid(), fatherFirstName: "", fatherLastName: "", phone2: "", email2: "" };
     expect((await submitEnrolment(one, { ip: "1.1.1.1" })).ok).toBe(true);
     expect(devOutbox().map((m) => m.to).sort()).toEqual(["ana@example.com", PARISH]);
   });
@@ -101,10 +121,30 @@ describe("Verouk enrolment (US-006)", () => {
     expect(r).toMatchObject({ ok: false, fieldErrors: { childFirstName: "Vpišite ime otroka." } });
     const future = await submitEnrolment({ ...valid(), birthDate: "2027-01-01" }, { ip: "1.1.1.1" });
     expect(future).toMatchObject({ ok: false, fieldErrors: { birthDate: "Datum rojstva ni pravilen." } });
-    const rules = await submitEnrolment({ ...valid(), rules: "" }, { ip: "1.1.1.1" });
-    expect(rules).toMatchObject({ ok: false, fieldErrors: { rules: "Za vpis potrdite pravila veroučne šole." } });
-    const noParent = await submitEnrolment({ ...valid(), fatherName: "", fatherEmail: "", fatherPhone: "", motherName: "", motherEmail: "", motherPhone: "" }, { ip: "1.1.1.1" });
-    expect(noParent).toMatchObject({ ok: false, fieldErrors: { motherName: "Vpišite podatke vsaj enega od staršev." } });
+    const rules = await submitEnrolment({ ...valid(), rules: "ne" }, { ip: "1.1.1.1" });
+    expect(rules).toMatchObject({ ok: false, fieldErrors: { rules: "Za vpis se morate strinjati s pravilnikom." } });
+    const noMother = await submitEnrolment({ ...valid(), motherFirstName: "", motherLastName: "" }, { ip: "1.1.1.1" });
+    expect(noMother).toMatchObject({ ok: false, fieldErrors: { motherFirstName: "Vpišite ime matere.", motherLastName: "Vpišite priimek matere." } });
+    const google = await submitEnrolment({ ...valid(), email: "", status: "", sex: "", baptismDate: "", baptismParish: "", patronSaint: "", nameDay: "", postCode: "", postTown: "", homeParish: "", phone1: "", email1: "", photoArchive: "", photoPublish: "" }, { ip: "1.1.1.1" });
+    expect(google).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        email: "Vpišite veljaven e-poštni naslov.",
+        status: "Izberite odgovor.",
+        sex: "Izberite spol.",
+        baptismDate: "Datum krsta ni pravilen.",
+        baptismParish: "Vpišite župnijo krsta.",
+        patronSaint: "Vpišite otrokovega nebeškega zavetnika.",
+        nameDay: "Vpišite, kdaj ima otrok god.",
+        postCode: "Vpišite poštno številko.",
+        postTown: "Vpišite pošto.",
+        homeParish: "Vpišite, iz katere župnije prihaja otrok.",
+        phone1: "Vpišite telefonsko številko.",
+        email1: "Vpišite veljaven e-poštni naslov.",
+        photoArchive: "Izberite DA ali NE.",
+        photoPublish: "Izberite DA ali NE.",
+      },
+    });
     expect(await rows()).toHaveLength(0);
     expect(devOutbox()).toHaveLength(0);
   });
