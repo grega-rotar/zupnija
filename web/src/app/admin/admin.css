@@ -19,9 +19,8 @@
  *   hairlines (--hair); a small grey group heading sits above (`.sect-h h2`,
  *   `.month`, `.hday`). Larger single things (tasks, cards) are white tiles
  *   at --radius-md with the same ring.
- * - Sidebar rows are 36 px with a small icon tile (gold for parish work,
- *   grey for people and history); the selected row is gold-brown with a
- *   white tile. Badges are pills.
+ * - Sidebar rows are 36 px with a small gold icon tile; the selected row is
+ *   gold-brown with a white tile. Badges are pills.
  * - Controls: switches are real 51×31 switches, chips and segments are
  *   pills, fields are sunk (paper-2) with a gold focus ring. Buttons and
  *   pills are NOT styled here: they are the site's own pill buttons
