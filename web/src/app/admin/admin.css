@@ -155,7 +155,7 @@
   }
   .brand > svg {
     width: 1.75rem;
-    height: auto;
+    height: 1.75rem;
     flex: none;
   }
   .wordmark {
@@ -2528,7 +2528,7 @@
     }
     .phonebar > svg {
       width: 1.625rem;
-      height: auto;
+      height: 1.625rem;
       flex: none;
     }
     .phonebar .wordmark {

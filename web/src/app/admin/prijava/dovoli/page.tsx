@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
-import { ChurchMark } from "@/components/ui/ChurchMark";
+import { ParishLogo } from "@/components/ui/ParishLogo";
 import { db, schema } from "@/db";
 import { auth, redirectTarget } from "@/lib/auth";
 import { getActor } from "@/lib/admin/session";
@@ -40,7 +40,7 @@ export default async function ConsentPage({ searchParams }: Props) {
     <div className="grid min-h-dvh place-items-center bg-[#f5f4f1] px-4 py-8 text-ink sm:px-6">
       <div className="grid w-full max-w-md gap-5 rounded-lg bg-surface p-7 shadow-soft sm:p-10">
         <div className="flex items-center gap-2.5">
-          <ChurchMark className="w-7" />
+          <ParishLogo size={28} />
           <span className="text-[0.9375rem] font-bold leading-tight tracking-[-0.02em]">Župnija Pirniče</span>
         </div>
         {valid && client && target ? (

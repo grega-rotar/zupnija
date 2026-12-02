@@ -1,7 +1,7 @@
 /** Prijava: magic link by email, or Google. Invite only (see lib/auth.ts). */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ChurchMark } from "@/components/ui/ChurchMark";
+import { ParishLogo } from "@/components/ui/ParishLogo";
 import { adminOrigin, googleEnabled, loginErrorMessage, oauthReturnPath } from "@/lib/auth";
 import { getActor } from "@/lib/admin/session";
 import { LoginForm } from "./LoginForm";
@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: Props) {
     <div className="grid h-dvh grid-rows-[auto_1fr] overflow-auto bg-[#f5f4f1] text-ink md:grid-cols-2 md:grid-rows-1">
       <div className="flex flex-col justify-between gap-6 border-b border-[rgb(20_12_4/0.07)] bg-[rgb(236_233_227/0.85)] px-4 py-5 sm:px-6 md:border-r md:border-b-0 md:p-12">
         <div className="flex items-center gap-2.5">
-          <ChurchMark className="w-7" />
+          <ParishLogo size={28} />
           <span className="text-[0.9375rem] font-bold leading-tight tracking-[-0.02em] text-ink">Župnija Pirniče</span>
         </div>
         <div>

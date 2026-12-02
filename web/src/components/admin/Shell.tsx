@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAssistant } from "./AssistantContext";
 import { Icon } from "./Icon";
-import { ChurchMark } from "@/components/ui/ChurchMark";
+import { ParishLogo } from "@/components/ui/ParishLogo";
 import { MoreSheet, ProfileSheet } from "./sheets";
 import { crumbFor, currentItem, editorPath, navFor, type ShellUser } from "./nav";
 
@@ -42,7 +42,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
     <div className="shell">
       <aside className="side">
         <div className="brand">
-          <ChurchMark />
+          <ParishLogo />
           <div>
             <Wordmark />
             <small>urejanje</small>
@@ -77,7 +77,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
           </p>
         </header>
         <header className="phonebar">
-          <ChurchMark />
+          <ParishLogo />
           <Wordmark />
           <button type="button" className={avatarCls} onClick={() => setSheet({ kind: "profile", at: path })} aria-label="Profil">
             {me.short}
