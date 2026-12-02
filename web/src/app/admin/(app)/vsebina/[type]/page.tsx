@@ -25,7 +25,7 @@ export default async function ContentTypePage({ params }: { params: Promise<{ ty
   const { def, actor } = await requireType(type);
   if (def.singleton) {
     // Nastavitve: "Birma letos" (US-009) is saved on its own, through settings.birma.
-    const extra = def.type === "settings" ? <SiteSwitches birma={await getBirmaThisYear()} /> : undefined;
+    const extra = def.type === "settings" ? <SiteSwitches key="site-switches" birma={await getBirmaThisYear()} /> : undefined;
     return <FormPage def={def} id={def.type} singleton approval={needsApproval(actor)} isOwner={actor.isOwner} extra={extra} />;
   }
   const rows = await listDocs(def);
