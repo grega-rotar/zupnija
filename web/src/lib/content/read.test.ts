@@ -13,6 +13,7 @@
  *    page's groups are [], and the Mass schedule's times come from
  *    mass_schedule_entries (compared without entries: title, dates and note);
  *  - search and the sitemap only list content types (events come from Postgres);
+ *  - enrolment forms are not listed (US-008: Verouk enrolment is online only);
  *  - the sacrament pages are retired (ZUP-11): their documents aren't imported,
  *    /zakramenti reads the sacramentsPage document (src/lib/sacraments/page.test.ts).
  */
@@ -97,7 +98,13 @@ describe("content read layer = GROQ", () => {
     if (name === "getGroups") expected = (expected as unknown as J[]).map((g) => ({ ...g, icon: null, href: null, cardImage: null })) as never;
     if (name === "getGroup" && expected)
       expected = { ...expected, events: [], icon: null, href: null, hideJoin: false, meetingsTitle: null, prayerRequests: false, prayerIntro: null };
-    if (name === "getCatechesis" && expected) expected = { ...expected, groups: [] };
+    // US-008: enrolment forms (prijavnica, vpisnica) are never listed; enrolment is online only.
+    const notForm = (d: J) => !/prijavnic|vpisnic/i.test(String(d.title));
+    if (name === "getCatechesis" && expected) {
+      const page = expected.page as J | null;
+      expected = { ...expected, groups: [], page: page ? { ...page, documents: (page.documents as J[]).filter(notForm) } : page };
+    }
+    if (name === "getDocuments") expected = (expected as unknown as J[]).filter(notForm) as never;
     // The times live in mass_schedule_entries (empty here); title and note come from the imported document.
     if (name === "getCurrentSchedules") expected = (expected as unknown as J[]).map((x) => ({ ...x, entries: [] })) as never;
     expect(await calls[name](arg)).toEqual(expected);

@@ -77,3 +77,41 @@ export const cancelLesson = (actor: Actor, payload: LessonCancelPayload, dbx: Db
   perform(actor, "lesson.cancel", payload, dbx);
 export const restoreLesson = (actor: Actor, payload: LessonRestorePayload, dbx: Db = defaultDb) =>
   perform(actor, "lesson.restore", payload, dbx);
+
+// ── catechesisGroup.update (US-008) ─────────────────────────────────────────
+const TIME = z.string().regex(/^\d{1,2}:\d{2}$/, "Čas: HH:MM.");
+export const groupUpdateSchema = z
+  .object({
+    groupId: z.number().int(),
+    name: z.string().trim().min(1, "Vpišite ime skupine.").max(80, "Največ 80 znakov.").optional(),
+    /** 0 = Sunday … 6 = Saturday. */
+    weekday: z.number().int().min(0).max(6).optional(),
+    time: TIME.optional(),
+    place: z.string().trim().min(1, "Vpišite prostor.").max(120, "Največ 120 znakov.").optional(),
+  })
+  .refine((p) => p.name != null || p.weekday != null || p.time != null || p.place != null, "Ni sprememb.");
+export type GroupUpdatePayload = z.input<typeof groupUpdateSchema>;
+
+/** Change a Verouk group's name, day, time or room (e.g. the 9th grade to »Pevska soba v župnišču»). */
+export const updateGroupAction = defineAction({
+  name: "catechesisGroup.update",
+  area: "verouk",
+  approvable: true,
+  schema: groupUpdateSchema,
+  label: async (p, tx) => {
+    const group = await loadGroup(tx, p.groupId);
+    const parts = [p.name && p.name !== group.name ? `ime ${p.name}` : null, p.place ? `prostor ${p.place}` : null, p.time ? `ura ${p.time}` : null].filter(Boolean);
+    return `Verouk ${group.name}: ${parts.join(", ") || "termin"}`;
+  },
+  check: async (p, tx) => {
+    await loadGroup(tx, p.groupId);
+  },
+  apply: (p, { track }) =>
+    track.update("catechesis_groups", p.groupId, {
+      ...(p.name != null ? { name: p.name } : {}),
+      ...(p.weekday != null ? { weekday: p.weekday } : {}),
+      ...(p.time != null ? { time: p.time } : {}),
+      ...(p.place != null ? { place: p.place } : {}),
+    }),
+  tags: ["verouk"],
+});

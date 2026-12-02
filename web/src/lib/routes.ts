@@ -33,6 +33,8 @@ export const routes = {
   /** One tab of /zakramenti ("krst", "pogreb" …: lib/sacraments/tabs.ts). */
   sacramentTab: (key: string) => `/zakramenti#${key}`,
   catechesis: "/verouk",
+  /** Online Verouk enrolment (the only way to enrol, US-008). */
+  catechesisEnrol: "/verouk/vpis",
   prayer: "/molitev",
   readings: "/berila",
   readingsOn: (date: string) => `/berila?datum=${date}`,

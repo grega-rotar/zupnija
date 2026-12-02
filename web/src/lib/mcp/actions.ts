@@ -36,6 +36,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "intentionRequest.decline": "Decline a visitor's request for a Mass intention (Prošnje); note is an optional reason for the record.",
   "lesson.cancel": "Cancel one Verouk lesson of one group on one date (groupId and date from get_overview lessons); message goes to parents.",
   "lesson.restore": "Put a cancelled Verouk lesson back on the schedule.",
+  "catechesisGroup.update":
+    "Change a Verouk group's name, weekday (0 = Sunday … 6 = Saturday), time HH:MM or room (place), e.g. the 9th grade meets in »Pevska soba v župnišču«. groupId from get_overview lessons; send only the fields that change.",
   "enrolment.setOpen": "Open or close online enrolment for Verouk on the website.",
   "event.save":
     "Create a parish event (no id) or replace an existing one (id from get_overview events). Editing replaces every field, so send the full event: title, date YYYY-MM-DD, time HH:MM, place, description, onFrontPage.",

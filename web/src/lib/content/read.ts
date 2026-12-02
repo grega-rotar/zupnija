@@ -672,6 +672,20 @@ export function readSacramentsPage(s: Store): SacramentsPageDoc {
   };
 }
 
+// ───────────────────────── Enrolment forms (US-008) ─────────────────────────
+
+/**
+ * Verouk enrolment is online only (/verouk/vpis, FR-9): a printable enrolment
+ * form ("prijavnica", "vpisnica") is never listed on the site, whatever its
+ * category. The document stays in the editor.
+ */
+const ENROLMENT_FORM = /prijavnic|vpisnic/i;
+export function isEnrolmentForm(d: { title?: unknown; category?: unknown; file?: unknown } | null | undefined): boolean {
+  if (!d) return false;
+  const name = (d.file as { asset?: { originalFilename?: unknown } } | undefined)?.asset?.originalFilename;
+  return [d.title, d.category, name].some((v) => typeof v === "string" && ENROLMENT_FORM.test(v));
+}
+
 // ───────────────────────── Catechesis ─────────────────────────
 
 /** The Verouk page. Its groups live in their own table now (src/lib/data/verouk.ts), so `groups` is always []. */
@@ -685,7 +699,7 @@ export function readCatechesis(s: Store): T.CATECHESIS_QUERY_RESULT {
           intro: blockContent(s, d.intro),
           enrollment: blockContent(s, d.enrollment),
           contact: proj(deref(s, d.contact), (p) => personRef(s, p)),
-          documents: docRefs(s, d.documents, ["_id", "title", "description"], ["url", "extension", "size"]),
+          documents: (docRefs(s, d.documents, ["_id", "title", "description"], ["url", "extension", "size"]) as J[]).filter((x: J) => !isEnrolmentForm(x)),
           notice: nul(d.notice),
           image: image(s, d.image),
           ...seo(s, d),
@@ -698,7 +712,7 @@ export function readCatechesis(s: Store): T.CATECHESIS_QUERY_RESULT {
 
 export function readDocuments(s: Store): T.DOCUMENTS_QUERY_RESULT {
   return order(
-    ofType(s, "parishDocument").filter((d) => d.public !== false),
+    ofType(s, "parishDocument").filter((d) => d.public !== false && !isEnrolmentForm({ title: d.title, category: d.category, file: { asset: assetDoc(s, d.file?.asset) } })),
     [(d) => d.date, "desc"],
     [(d) => d.title, "asc"],
   ).map((d) => ({
@@ -870,6 +884,7 @@ function match(value: unknown, patterns: string[]): boolean {
 export function readSearch(s: Store, patterns: string[]): T.SEARCH_QUERY_RESULT {
   const hits = s.rows
     .filter((r) => SEARCH_TYPES.includes(r.type))
+    .filter(({ data: d }) => d._type !== "parishDocument" || !isEnrolmentForm({ title: d.title, category: d.category, file: { asset: assetDoc(s, d.file?.asset) } }))
     .filter(({ data: d }) =>
       [d.title, d.name, d.summary, d.excerpt, ptText(d.body), ptText(d.description)].some((v) => match(v, patterns)),
     );

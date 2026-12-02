@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/admin/Icon";
-import { CancelPanel, RestoreButton } from "@/components/admin/verouk/LessonControls";
+import { CancelPanel, GroupPanel, RestoreButton } from "@/components/admin/verouk/LessonControls";
 import { btnClass, PageHead, Pill } from "@/components/admin/ui";
 import { requirePageArea } from "@/lib/admin/next";
 import { pl } from "@/lib/assistant/greeting";
@@ -56,18 +56,26 @@ function LessonCard({ l, me }: { l: Lesson; me: string }) {
           Ta teden odpade
         </Link>
       )}
+      {p ? null : (
+        <Link href={`/verouk?uredi=${l.groupId}`} className={btnClass({ variant: "ghost" })} scroll={false} prefetch={false}>
+          <Icon name="pen" />
+          Uredi
+        </Link>
+      )}
       {l.message ? <p className="msg">»{l.message}«</p> : null}
     </div>
   );
 }
 
-export default async function VeroukPage({ searchParams }: { searchParams: Promise<{ odpade?: string | string[] }> }) {
+export default async function VeroukPage({ searchParams }: { searchParams: Promise<{ odpade?: string | string[]; uredi?: string | string[] }> }) {
   const actor = await requirePageArea("verouk");
-  const { odpade } = await searchParams;
+  const { odpade, uredi } = await searchParams;
   const from = weekStart();
   const [lessons, enrolments] = await Promise.all([getLessons(from), countEnrolments()]);
   const gid = Number(Array.isArray(odpade) ? odpade[0] : odpade);
   const open = lessons.find((l) => l.groupId === gid && !l.cancelled && !l.pending);
+  const eid = Number(Array.isArray(uredi) ? uredi[0] : uredi);
+  const edit = lessons.find((l) => l.groupId === eid && !l.pending);
 
   return (
     <div className="page enter">
@@ -85,6 +93,7 @@ export default async function VeroukPage({ searchParams }: { searchParams: Promi
           <p>Ko bodo skupine vpisane, bodo tukaj ure za ta teden.</p>
         </div>
       )}
+      {edit ? <GroupPanel key={`e${edit.groupId}`} groupId={edit.groupId} name={edit.name} place={edit.place} time={edit.time} /> : null}
       {open ? <CancelPanel key={open.groupId} groupId={open.groupId} date={open.date} name={open.name} when={`${fDay(open.date)}, ${formatTime(open.time)}`} /> : null}
     </div>
   );
