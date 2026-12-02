@@ -101,6 +101,7 @@ export function Home({ v, isOwner }: { v: HomeView; isOwner: boolean }) {
   if (v.can.mase) quick.push(["/teden?nov=1", "plus", "Dodaj namen", "k izbrani maši"]);
   if (v.can.dogodki) quick.push(["/dogodki?dogodek=nov", "star", "Nov dogodek", "na strani in koledarju"]);
   if (v.can.verouk && !v.can.mase) quick.push(["/verouk", "book", "Odpovej uro verouka", "z obvestilom staršem"]);
+  quick.push(["/povezave", "spark", "Pomočnik AI", "urejanje iz Claude ali ChatGPT"]);
 
   const h = v.hero;
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { addIntention, cancelMass, removeIntention, restoreMass, withdrawIntention, type MassChange } from "@/app/admin/(app)/teden/actions";
+import { addIntention, cancelMass, removeIntention, restoreMass, setMassTime, withdrawIntention, type MassChange } from "@/app/admin/(app)/teden/actions";
 import { Panel } from "@/components/admin/Panel";
 import { useToast } from "@/components/admin/Toast";
 import { Button, Chip, IconButton, Pill } from "@/components/admin/ui";
@@ -24,9 +24,11 @@ export function MassPanel({ mass: m, viewer, onClose }: { mass: PanelMass; viewe
   const [text, setText] = useState("");
   const [kind, setKind] = useState<IntentionKind>("deceased");
   const [cancel, setCancel] = useState(false);
+  const [retime, setRetime] = useState(false);
+  const [time, setTime] = useState(m.time.slice(0, 5));
   const [reason, setReason] = useState("");
   const [move, setMove] = useState<Move | null>(null);
-  const [err, setErr] = useState<{ text?: string; reason?: string }>({});
+  const [err, setErr] = useState<{ text?: string; reason?: string; time?: string }>({});
   const textRef = useRef<HTMLInputElement>(null);
 
   const off = m.status === "cancelled";
@@ -34,7 +36,7 @@ export function MassPanel({ mass: m, viewer, onClose }: { mass: PanelMass; viewe
   const hasIntentions = m.intentions.length + m.pending.length > 0;
 
   /** Run an action; on success a toast (with Razveljavi when applied), on error the message inline or as a toast. */
-  const act = (call: () => Promise<ActionResult<MassChange>>, done: (r: MassChange) => string, field?: "text" | "reason", after?: () => void) =>
+  const act = (call: () => Promise<ActionResult<MassChange>>, done: (r: MassChange) => string, field?: "text" | "reason" | "time", after?: () => void) =>
     startTransition(async () => {
       const r = await call();
       if (!r.ok) {
@@ -68,6 +70,14 @@ export function MassPanel({ mass: m, viewer, onClose }: { mass: PanelMass; viewe
       () => cancelMass(m.id, reason, hasIntentions ? move : null),
       (d) => (d.pending ? "Predlog odpovedi je poslan župniku." : "Shranjeno. Maša je na strani označena, da odpade."),
       "reason",
+      onClose,
+    );
+
+  const doRetime = () =>
+    act(
+      () => setMassTime(m.id, time),
+      (d) => (d.pending ? "Predlog nove ure je poslan župniku." : `Shranjeno. Maša je na strani ob ${time.replace(":", ".")}.`),
+      "time",
       onClose,
     );
 
@@ -176,6 +186,33 @@ export function MassPanel({ mass: m, viewer, onClose }: { mass: PanelMass; viewe
       </div>,
     );
   }
+  if (retime && !off)
+    body.push(
+      <div className="banner gold" key="retime">
+        <b>Druga ura samo za to mašo</b>
+        <label className="field">
+          <span>Nova ura</span>
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => {
+              setTime(e.target.value);
+              if (err.time) setErr({});
+            }}
+            aria-invalid={err.time ? true : undefined}
+          />
+          {err.time ? <FieldError text={err.time} /> : <small>Redni urnik ostane, kot je. Nameni ostanejo pri maši.</small>}
+        </label>
+        <div className="acts">
+          <Button variant="primary" disabled={busy || !time} onClick={doRetime}>
+            {ask ? "Predlagaj novo uro" : "Shrani novo uro"}
+          </Button>
+          <Button variant="ghost" onClick={() => setRetime(false)}>
+            Nazaj
+          </Button>
+        </div>
+      </div>,
+    );
   if (!off && !m.pendingCancel && cancel)
     body.push(
       <div className="banner alert" key="cancel">
@@ -218,8 +255,11 @@ export function MassPanel({ mass: m, viewer, onClose }: { mass: PanelMass; viewe
     );
 
   const footer =
-    !off && !m.pendingCancel && !cancel ? (
+    !off && !m.pendingCancel && !cancel && !retime ? (
       <>
+        <Button icon="clock" onClick={() => setRetime(true)}>
+          Spremeni uro
+        </Button>
         <Button variant="danger" icon="ban" onClick={() => setCancel(true)}>
           {ask ? "Predlagaj odpoved" : "Odpovej mašo"}
         </Button>

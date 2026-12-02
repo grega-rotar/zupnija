@@ -30,6 +30,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "intention.remove":"Remove one intention from a Mass. intentionId from get_overview masses[].intentions[].",
   "mass.cancel":
     "Cancel one Mass. reason is shown on the website. When the Mass has intentions, intentionHandling is required: \"next\" moves them to the next Mass, \"keep\" leaves them on the cancelled Mass. Ask the user which.",
+  "mass.setTime":
+    "Move ONE Mass to another time on the same day in the same church (e.g. only today 19:00 instead of 18:30). The regular weekly schedule is not changed, intentions stay with the Mass, and the website shows the new time. time = HH:MM. Use this, not mass.cancel + an event, when the user wants a Mass at a different hour.",
   "mass.restore": "Put a cancelled Mass back on the schedule (moved intentions stay where they were moved).",
   "intentionRequest.decline": "Decline a visitor's request for a Mass intention (Prošnje); note is an optional reason for the record.",
   "lesson.cancel": "Cancel one Verouk lesson of one group on one date (groupId and date from get_overview lessons); message goes to parents.",

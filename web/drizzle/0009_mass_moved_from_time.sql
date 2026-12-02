@@ -1,0 +1,1 @@
+ALTER TABLE "masses" ADD COLUMN "moved_from_time" time;

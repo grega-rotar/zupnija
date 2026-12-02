@@ -40,6 +40,11 @@ export async function restoreMass(massId: number) {
   return run("mass.restore", { massId });
 }
 
+/** Only this Mass at another time (same day and church); the regular schedule stays. */
+export async function setMassTime(massId: number, time: string) {
+  return run("mass.setTime", { massId, time: time.trim() });
+}
+
 /**
  * A helper takes back her own intention that still waits for the priest
  * (the × next to "čaka" in the Mass panel). Nothing was applied yet, so the

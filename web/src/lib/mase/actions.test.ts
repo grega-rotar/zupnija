@@ -7,6 +7,7 @@ import type { Actor } from "@/lib/admin/sections";
 import { resetDb } from "@/test/db";
 import { seedParish, type SeededParish } from "@/test/seed";
 import "./actions";
+import { ensureMasses } from "./ensure";
 
 let s: SeededParish;
 let blaz: Actor, marta: Actor, ana: Actor;
@@ -106,5 +107,40 @@ describe("mase actions (US-006, US-007)", () => {
     expect(r.status).toBe("pending");
     const [m] = await db.select().from(schema.masses).where(and(eq(schema.masses.id, wed)));
     expect(m.status).toBe("scheduled");
+  });
+  it("moves only Wednesday 18.30 to 19.00: intentions stay, the schedule doesn't bring 18.30 back, undo restores it", async () => {
+    const wed = s.masses["2026-10-28 18:30"];
+    const m = schema.masses;
+    const day = () => db.select({ time: m.time }).from(m).where(eq(m.date, "2026-10-28"));
+    const r = await perform(blaz, "mass.setTime", { massId: wed, time: "19.00" });
+    expect(r.status).toBe("applied");
+    const [row] = await db.select().from(m).where(eq(m.id, wed));
+    expect([row.time.slice(0, 5), row.movedFromTime?.slice(0, 5)]).toEqual(["19:00", "18:30"]);
+    expect((await intentionsOf(wed)).map((i) => i.text)).toEqual(["Branko Babnik"]);
+
+    await ensureMasses(db, "2026-10-25", "2026-11-07");
+    expect((await day()).map((x) => x.time.slice(0, 5))).toEqual(["19:00"]);
+    // The next Wednesday keeps the regular time.
+    expect(s.masses["2026-11-04 18:30"]).toBeDefined();
+
+    await undo(blaz, (r as { historyId: number }).historyId);
+    await ensureMasses(db, "2026-10-25", "2026-11-07");
+    expect((await day()).map((x) => x.time.slice(0, 5))).toEqual(["18:30"]);
+  });
+
+  it("refuses a bad time, the same time and a time another Mass already has; Marta's move waits for approval", async () => {
+    const wed = s.masses["2026-10-28 18:30"];
+    await expect(perform(blaz, "mass.setTime", { massId: wed, time: "25:00" })).rejects.toThrow("Vpišite uro, npr. 19:00.");
+    await expect(perform(blaz, "mass.setTime", { massId: wed, time: "18:30" })).rejects.toThrow("Maša je že ob tej uri.");
+    const [w] = await db.select().from(schema.masses).where(eq(schema.masses.id, wed));
+    await db.insert(schema.masses).values({ date: w.date, time: "20:00", churchId: w.churchId, source: "manual" });
+    await expect(perform(blaz, "mass.setTime", { massId: wed, time: "20:00" })).rejects.toThrow("Ta dan je v tej cerkvi ob tej uri že maša.");
+    const r = await perform(marta, "mass.setTime", { massId: wed, time: "19:00" });
+    expect(r.status).toBe("pending");
+    const [row] = await db.select().from(schema.masses).where(eq(schema.masses.id, wed));
+    expect(row.time.slice(0, 5)).toBe("18:30");
+    await approve(blaz, (r as { changeRequestId: number }).changeRequestId);
+    const [after] = await db.select().from(schema.masses).where(eq(schema.masses.id, wed));
+    expect(after.time.slice(0, 5)).toBe("19:00");
   });
 });
