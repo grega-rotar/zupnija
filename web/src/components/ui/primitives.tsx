@@ -47,7 +47,7 @@ export function Split({ title, titleId, titleClassName, className, children }: S
           {title}
         </h2>
       ) : null}
-      <div className="mx-auto min-w-0 max-w-3xl">{children}</div>
+      <div className="mx-auto min-w-0 max-w-[var(--container-prose)]">{children}</div>
     </Container>
   );
 }
