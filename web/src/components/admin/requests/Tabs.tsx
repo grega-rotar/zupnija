@@ -1,7 +1,7 @@
 import Link from "next/link";
 import s from "./requests.module.css";
 
-/** Tabs inside one editor screen (Maše: Nameni | Prošnje; Verouk: Ta teden | Vpisi), as links. */
+/** Tabs inside one editor screen (Maše: Nameni | Prošnje | Uvoz; Verouk: Ta teden | Vpisi), as links. */
 export function ScreenTabs({ label, tabs, current }: { label: string; tabs: { href: string; label: string; count?: number }[]; current: string }) {
   return (
     <nav className={s.tabs} aria-label={label}>
@@ -21,7 +21,7 @@ export function ScreenTabs({ label, tabs, current }: { label: string; tabs: { hr
 }
 
 /** Maše in nameni: "Nameni" and "Prošnje (n)". */
-export function MaseTabs({ current, requests }: { current: "/teden" | "/teden/prosnje"; requests: number }) {
+export function MaseTabs({ current, requests }: { current: "/teden" | "/teden/prosnje" | "/teden/uvoz"; requests: number }) {
   return (
     <ScreenTabs
       label="Maše in nameni"
@@ -29,6 +29,7 @@ export function MaseTabs({ current, requests }: { current: "/teden" | "/teden/pr
       tabs={[
         { href: "/teden", label: "Nameni" },
         { href: "/teden/prosnje", label: requests ? `Prošnje (${requests})` : "Prošnje" },
+        { href: "/teden/uvoz", label: "Uvoz iz Excela" },
       ]}
     />
   );
