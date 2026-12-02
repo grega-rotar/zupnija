@@ -917,7 +917,10 @@ export const TYPES: Record<ContentType, TypeDef> = {
       { kind: "richText", name: "bio", label: "Predstavitev", variant: "simple" },
       { kind: "string", name: "email", label: "E-pošta", format: "email", patternMessage: EMAIL_MSG },
       { kind: "string", name: "phone", label: "Telefon" },
-      { kind: "boolean", name: "showContact", label: "Prikaži kontakt na spletni strani", initial: true },
+      // US-013: each contact is public only when the person wants it (default off).
+      { kind: "boolean", name: "showPhoto", label: "Javno: slika", help: "Fotografija je prikazana na spletni strani." },
+      { kind: "boolean", name: "showEmail", label: "Javno: e-pošta", help: "E-poštni naslov je prikazan na spletni strani." },
+      { kind: "boolean", name: "showPhone", label: "Javno: telefon", help: "Telefon je prikazan na spletni strani." },
       { kind: "number", name: "order", label: "Vrstni red", initial: 10, help: "Manjša številka je prikazana prej." },
     ],
     publicPath: pathFor("person"),

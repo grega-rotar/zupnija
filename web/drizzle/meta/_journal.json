@@ -127,6 +127,13 @@
       "when": 1796219958901,
       "tag": "0017_group_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796220116729,
+      "tag": "0018_person_visibility",
+      "breakpoints": true
     }
   ]
 }

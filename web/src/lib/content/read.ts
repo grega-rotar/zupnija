@@ -214,16 +214,23 @@ const blockContent = (s: Store, v: unknown) =>
 
 const churchRef = (d: Doc) => ({ _id: d._id, name: nul(d.name), shortName: nul(d.shortName), slug: slugOf(d) });
 
+/**
+ * A person as the public site may show them (US-013): name and role always;
+ * the photo, e-mail and phone only where the person made them public
+ * (showPhoto, showEmail, showPhone; default off). What is not public never
+ * leaves the data layer, so no page, card or JSON-LD can show it.
+ */
 const personRef = (s: Store, d: Doc) => ({
   _id: d._id,
   name: nul(d.name),
   role: nul(d.role),
   roleTitle: nul(d.roleTitle),
-  email: nul(d.email),
-  phone: nul(d.phone),
-  showContact: nul(d.showContact),
+  email: d.showEmail === true ? nul(d.email) : null,
+  phone: d.showPhone === true ? nul(d.phone) : null,
+  /** Replaced by the three flags; kept null for the old query type. */
+  showContact: null,
   slug: slugOf(d),
-  photo: image(s, d.photo),
+  photo: d.showPhoto === true ? image(s, d.photo) : null,
 });
 
 const link = (s: Store, o: Doc) => ({

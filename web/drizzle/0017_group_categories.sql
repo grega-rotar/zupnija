@@ -3,7 +3,7 @@
 -- one, by slug; anything else (and any group added later) is "drugo" until
 -- the editor picks one. A group that already has a category keeps it. No
 -- texts are written here: the parish sends those (PRD §5).
-UPDATE "content" SET "data" = "data" || jsonb_build_object('category', v.category)
+UPDATE "content" SET "data" = "data" || jsonb_build_object('category', v.category), "updated_at" = now()
 FROM (VALUES
   ('ministranti', 'otroci'), ('otroski-pevski-zbor', 'otroci'), ('oratorij', 'otroci'), ('verouk', 'otroci'),
   ('mladinska-skupina', 'mladi'), ('mladinski-pevski-zbor', 'mladi'), ('oratorijski-animatorji', 'mladi'),

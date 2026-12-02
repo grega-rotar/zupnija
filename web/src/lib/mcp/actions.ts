@@ -56,6 +56,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "person.revoke": "Take a helper's access away (owner only); signs them out everywhere.",
   "group.category":
     "Set a group's kind (category): otroci (children's groups, listed under »Za otroke« on /zupnija), mladi, odrasli, sveti (councils and committees: ŽPS, ŽGS …, listed under »Sveti in odbori«) or drugo. id = the parishGroup document id from list_content.",
+  "person.visibility":
+    "Which of a person's contacts are public on the website (they decide): photo, email, phone, each true (public) or false (hidden); send only the ones that change. Name and role are always public. id = the person document id from list_content type person.",
   "content.save":
     "Create or replace a website document (pages, news, announcements, churches, people, groups, settings …). type is one of the content types; data is the whole document as Sanity JSON in the shape get_content shows (fields with _type/_key as stored). Saving replaces the document, so start from get_content and change only what is asked. Without id a new document is created (singletons use the type as id).",
   "content.delete": "Delete a website document (owner only). Refused while another document references it.",
