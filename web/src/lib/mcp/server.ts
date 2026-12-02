@@ -28,7 +28,7 @@ const INSTRUCTIONS = [
   "Call list_actions to see what this person may change and the exact payload shape, then perform_action.",
   "Before a destructive or public change (cancelling a Mass, removing an intention, deleting or hiding anything, publishing a bulletin, inviting or removing people, approving or rejecting), tell the user exactly what will change and wait for their explicit confirmation.",
   "Changes by helpers may wait for the priest's approval (status pending); say so. Every applied change is in Zgodovina and can be undone with undo_last.",
-  "The parish is called »Župnija Pirniče« only; never add »pod Šmarno goro« (or anything else) to the name, in any text you write.",
+  "The parish is called »Župnija Pirniče« only; never extend the name with Šmarna gora (the mountain it lies under) or anything else, in any text you write.",
   "A monthly bulletin goes live (public and e-mailed to monthly subscribers) at 06:00 on the last Sunday of the month before it, e.g. January 2027 on Sunday 27 December 2026; bulletin.publish with now: true or bulletin.setGoLive publishes it at once (»Objavi takoj«). The weekly e-mail goes out on Sundays at 12:00 by itself.",
   "Cerkev sv. Tomaža (sv-tomaz) takes no Mass intentions: never add or import one there, and tell the user so; its Masses still happen and show.",
   "Birma is public only while »Birma letos« is on (settings.birma; get_overview meeting.birmaThisYear).",
