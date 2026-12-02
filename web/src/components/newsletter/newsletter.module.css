@@ -4,7 +4,7 @@
 }
 .form .label {
   display: block;
-  margin: 0 0 10px 22px;
+  margin: 0 0 10px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.005em;
@@ -16,26 +16,26 @@
   align-items: center;
   background: #fff;
   border-radius: 999px;
-  padding: 6px;
-  box-shadow: 0 0 0 1px rgb(20 12 4 / 0.09), 0 6px 20px rgb(20 12 4 / 0.06);
+  padding: 4px;
+  box-shadow: 0 0 0 1px rgb(14 14 16 / 0.1);
   transition: box-shadow 0.25s;
 }
 .field:focus-within {
-  box-shadow: 0 0 0 2px var(--color-gold), 0 6px 20px rgb(20 12 4 / 0.06);
+  box-shadow: 0 0 0 2px var(--color-gold);
 }
 .field[data-invalid] {
-  box-shadow: 0 0 0 1.5px var(--color-alert), 0 6px 20px rgb(20 12 4 / 0.06);
+  box-shadow: 0 0 0 1.5px var(--color-alert);
 }
 .field input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 40px;
   border: 0;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
   font-size: 16px;
-  padding: 0 0 0 16px;
+  padding: 0 0 0 14px;
   outline: none;
 }
 .field input::placeholder {
@@ -43,12 +43,12 @@
 }
 .btn {
   flex: none;
-  height: 44px;
-  padding: 0 20px;
+  height: 40px;
+  padding: 0 18px;
   border-radius: 999px;
   background: var(--color-moss);
   color: #fff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s, transform 0.2s;
@@ -65,10 +65,10 @@
   cursor: progress;
 }
 .form .msg {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.55;
   color: var(--color-ink-3);
-  margin-top: 12px;
-  padding-left: 22px;
+  margin-top: 10px;
 }
 /* Stays in the DOM while empty, so screen readers announce the answer. */
 .form .result {
@@ -119,13 +119,6 @@
   }
   .btn {
     padding: 0 16px;
-  }
-}
-@media (max-width: 620px) {
-  .form .label,
-  .form .msg {
-    padding-left: 0;
-    margin-left: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
