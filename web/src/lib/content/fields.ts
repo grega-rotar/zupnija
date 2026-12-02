@@ -990,6 +990,12 @@ export const TYPES: Record<ContentType, TypeDef> = {
         patternMessage: EMAIL_MSG,
         help: `E-pošta župnika (ne skupni naslov župnije). Prazno: ${PRAYER_EMAIL_DEFAULT}.`,
       },
+      {
+        kind: "boolean",
+        name: "signupOpen",
+        label: "Spletne prijave",
+        help: "Na strani skupine je obrazec za prijavo. Prijave pridejo na e-pošto župnije in v Sporočila.",
+      },
       { kind: "reference", name: "contactPerson", label: "Kontaktna oseba", to: ["person"] },
       {
         kind: "array",

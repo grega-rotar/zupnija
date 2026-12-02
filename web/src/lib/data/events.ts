@@ -26,6 +26,8 @@ export type PublicEventDetail = PublicEvent & {
   /** The description as rich-text blocks (the card's `summary` is a shortened copy). */
   description: TextBlock[];
   descriptionText: string;
+  /** Online signups (US-016): switched on, and the last day to sign up (null = until the event). */
+  signup: { open: boolean; deadline: string | null };
 };
 
 const e = schema.events;
@@ -88,7 +90,12 @@ const byId = cached(
   async (id: string): Promise<PublicEventDetail | null> => {
     const [row] = await db.select().from(e).where(eq(e.id, Number(id)));
     if (!row) return null;
-    return { ...toCard(row), description: textBlocks(row.description, `e${row.id}p`), descriptionText: row.description.trim() };
+    return {
+      ...toCard(row),
+      description: textBlocks(row.description, `e${row.id}p`),
+      descriptionText: row.description.trim(),
+      signup: { open: row.signupOpen, deadline: row.signupDeadline },
+    };
   },
   "events:one",
   ["events"],

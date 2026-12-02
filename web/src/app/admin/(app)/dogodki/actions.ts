@@ -93,3 +93,14 @@ export async function setCalendarPdf(year: string, fileId: string | null): Promi
   if (res.ok) refresh();
   return res;
 }
+
+/** "Spletne prijave" in the event panel (US-016): event.signup. */
+export async function setEventSignup(eventId: number, open: boolean, deadline: string | null): Promise<ActionResult<EventSaved>> {
+  const res = await toResult(async (): Promise<EventSaved> => {
+    const actor = await requireArea("dogodki");
+    const out = await perform(actor, "event.signup", { eventId, open, deadline: deadline || null });
+    return out.status === "applied" ? { status: "applied", historyId: out.historyId } : { status: "pending" };
+  });
+  if (res.ok) refresh();
+  return res;
+}

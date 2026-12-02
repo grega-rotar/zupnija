@@ -625,7 +625,7 @@ export function readGroups(s: Store): GroupCardData[] {
 
 /** A group member as the group page shows them (US-012). */
 export type GroupMember = { _key: string; role: string | null; person: NonNullable<T.GROUP_QUERY_RESULT>["contactPerson"] & {} };
-export type GroupPageData = NonNullable<T.GROUP_QUERY_RESULT> & { category: GroupCategory; members: GroupMember[] };
+export type GroupPageData = NonNullable<T.GROUP_QUERY_RESULT> & { category: GroupCategory; members: GroupMember[]; signupOpen: boolean };
 
 export function readGroup(s: Store, slug: string, now: string): GroupPageData | null {
   return proj(bySlug(s, "parishGroup", slug), (d) => ({
@@ -658,6 +658,8 @@ export function readGroup(s: Store, slug: string, now: string): GroupPageData | 
     // The ZUP-22 placeholder ("vsebina") is no text (US-012): the page then shows only the summary.
     prayerIntro: isPlaceholder(d.prayerIntro) ? null : nul(d.prayerIntro),
     category: categoryOf(d.category),
+    /** US-016: the signup form on the group's page. */
+    signupOpen: d.signupOpen === true,
     // US-012: the members (a council's), each with their role in the group.
     members: (Array.isArray(d.members) ? d.members : [])
       .filter(isObj)

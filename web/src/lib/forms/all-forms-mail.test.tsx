@@ -8,37 +8,15 @@
 import { prerender } from "react-dom/static";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
-import { submitContactForm } from "@/components/forms/actions";
-import { PARISH, seedSettings } from "@/lib/forms/test-support";
+import { fd, PARISH, seedSettings, submitFour } from "@/lib/forms/test-support";
 import { clearDevOutbox, devOutbox } from "@/lib/mail";
 import { submitIntentionRequest } from "@/lib/mase/requests";
-import { submitSubscribe } from "@/lib/newsletter/form";
-import { submitEnrolment } from "@/lib/verouk/enrolment";
+import { submitContactForm } from "@/components/forms/actions";
 import { resetDb } from "@/test/db";
 import { seedParish, type SeededParish } from "@/test/seed";
 import { listSubmissions, recipientWarning } from "./inbox";
 
 let s: SeededParish;
-const fd = (v: Record<string, string>) => {
-  const f = new FormData();
-  for (const [k, x] of Object.entries(v)) f.set(k, x);
-  return f;
-};
-export const enrolment = (groupId: number) => ({
-  email: "ana@example.com", status: "ne", sex: "decek", fatherFirstName: "Marko", fatherLastName: "Kralj", motherFirstName: "Ana", motherLastName: "Kralj",
-  phone1: "041 123 456", email1: "ana@example.com", childFirstName: "Žiga", childLastName: "Kralj", birthDate: "2017-03-14", birthPlace: "Ljubljana",
-  baptismDate: "2017-06-04", baptismParish: "Pirniče", patronSaint: "sv. Žiga", nameDay: "2. maj", address: "Cesta v Zbilje 1", postCode: "1215",
-  postTown: "Medvode", homeParish: "Pirniče", grade: "4", groupId: String(groupId), activities: [], photoArchive: "da", photoPublish: "ne", rules: "da",
-});
-
-/** One successful submission of each of the four request forms. */
-export async function submitFour(groupId: number) {
-  expect((await submitContactForm({ status: "idle" }, fd({ name: "Ana Novak", email: "ana@example.com", subject: "Krst", message: "Pozdravljeni, rada bi se dogovorila za krst.", t: String(Date.now() - 10_000) }))).status).toBe("success");
-  expect((await submitIntentionRequest({ name: "Ana", contact: "ana@example.com", text: "+ Franc Kralj", church: "marijino-vnebovzetje" }, { ip: "1.1.1.1" })).ok).toBe(true);
-  expect((await submitEnrolment(enrolment(groupId), { ip: "1.1.1.2" })).ok).toBe(true);
-  expect((await submitSubscribe(fd({ email: "ana@example.com", weekly: "on" }), "1.1.1.3")).ok).toBe(true);
-}
-
 beforeEach(async () => {
   await resetDb();
   s = await seedParish(db);

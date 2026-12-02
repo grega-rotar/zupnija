@@ -15,6 +15,9 @@ const firstOf = (name: string) => {
 const eventParam = (e: EventItem) => (e.id != null ? String(e.id) : e.key);
 
 /** The prototype's vEvents() list: month headings, date boxes, pills. */
+/** "1 prijava", "2 prijavi", "3 prijave", "5 prijav". */
+export const signups = (n: number) => `${n} ${n % 100 === 1 ? "prijava" : n % 100 === 2 ? "prijavi" : n % 100 === 3 || n % 100 === 4 ? "prijave" : "prijav"}`;
+
 export function EventList({ months, me }: { months: EventMonth[]; me: string }) {
   if (!months.length)
     return (
@@ -46,6 +49,7 @@ export function EventList({ months, me }: { months: EventMonth[]; me: string }) 
                   <span>{formatTime(e.time)}</span>
                   <span>· {e.place}</span>
                   {e.onFrontPage ? <Pill>na prvi strani</Pill> : null}
+                  {e.signup.open || e.signup.count ? <Pill tone="line">{signups(e.signup.count)}</Pill> : null}
                   {e.pending ? (
                     <Pill tone="gold">{e.pending.by === me ? "čaka župnika" : `čaka potrditev · ${firstOf(e.pending.byName)}`}</Pill>
                   ) : null}

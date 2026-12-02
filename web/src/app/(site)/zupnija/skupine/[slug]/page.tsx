@@ -13,6 +13,7 @@ import { PersonCard } from "@/components/sections/PageSections";
 import { GroupIcon } from "@/components/groups/GroupIcon";
 import { PrayerRequestForm } from "@/components/groups/PrayerRequestForm";
 import { Container, JsonLdScript, MetaRow, PageHeader, Section, SectionHeading, TextLink } from "@/components/ui/primitives";
+import { SignupForm } from "@/components/forms/SignupForm";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -73,6 +74,16 @@ export default async function GroupPage({ params }: Props) {
                     </li>
                   ))}
                 </ul>
+              </section>
+            ) : null}
+            {group.signupOpen ? (
+              <section aria-labelledby="prijava" className="mt-12 rounded-lg bg-surface p-6 shadow-soft sm:p-8">
+                <h2 id="prijava" className="text-h3">
+                  Prijava v skupino
+                </h2>
+                <div className="mt-6">
+                  <SignupForm target={{ groupSlug: slug }} />
+                </div>
               </section>
             ) : null}
             {group.prayerRequests ? (

@@ -104,7 +104,7 @@ describe("content read layer = GROQ", () => {
     // US-012: every group has a category ("drugo" until set) and members ([]).
     if (name === "getGroups") expected = (expected as unknown as J[]).map((g) => ({ ...g, icon: null, href: null, cardImage: null, category: "drugo" })) as never;
     if (name === "getGroup" && expected)
-      expected = { ...expected, events: [], icon: null, href: null, hideJoin: false, meetingsTitle: null, prayerRequests: false, prayerIntro: null, category: "drugo", members: [] };
+      expected = { ...expected, events: [], icon: null, href: null, hideJoin: false, meetingsTitle: null, prayerRequests: false, prayerIntro: null, category: "drugo", members: [], signupOpen: false };
     // US-008: enrolment forms (prijavnica, vpisnica) are never listed; enrolment is online only.
     const notForm = (d: J) => !/prijavnic|vpisnic/i.test(String(d.title));
     if (name === "getCatechesis" && expected) {

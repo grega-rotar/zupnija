@@ -2,6 +2,7 @@ import { EventList } from "@/components/admin/dogodki/EventList";
 import { KoledarPdf } from "@/components/admin/dogodki/KoledarPdf";
 import { calendarPdfId } from "@/lib/koledar/actions";
 import { pastoralYear } from "@/lib/koledar/pastoral-year";
+import { eventSignups } from "@/lib/forms/signup";
 import { EventPanel, type EventPanelProps } from "@/components/admin/dogodki/EventPanel";
 import Link from "next/link";
 import { Icon } from "@/components/admin/Icon";
@@ -44,7 +45,8 @@ async function panelFor(param: string | undefined, title: string | undefined, ev
     const e = await getEvent(Number(param));
     if (!e) return null;
     const shown = e.proposed ?? e;
-    return { ...who, draft: draftOf(shown), pending: pendingOf(shown) };
+    const list = (await eventSignups(e.id!)).map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, people: r.people, message: r.message }));
+    return { ...who, draft: draftOf(shown), pending: pendingOf(shown), signups: { open: e.signup.open, deadline: e.signup.deadline, list } };
   }
   return null;
 }

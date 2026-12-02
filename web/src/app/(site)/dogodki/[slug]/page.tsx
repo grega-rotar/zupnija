@@ -4,7 +4,7 @@ import { getHomePage, getSettings } from "@/sanity/data";
 import { getEvent } from "@/lib/data/events";
 import { absoluteUrl, breadcrumbJsonLd, buildMetadata, type JsonLd } from "@/lib/seo";
 import { routes } from "@/lib/routes";
-import { dateOf, formatDateSpan, formatDayHeading, formatTime, timeOf } from "@/lib/dates";
+import { dateOf, formatDate, formatDateSpan, formatDayHeading, formatTime, timeOf } from "@/lib/dates";
 import { clean } from "@/lib/clean";
 import { EVENT_CATEGORY_LABEL } from "@/lib/labels";
 import { RichText } from "@/components/sanity/RichText";
@@ -16,6 +16,8 @@ import { eventIcsPath, eventToCal } from "@/lib/calendar/feed";
 import { AddToCalendar } from "@/components/share/AddToCalendar";
 import { Share } from "@/components/share/Share";
 import { parishName } from "@/lib/site/name";
+import { SignupForm } from "@/components/forms/SignupForm";
+import { signupOpenNow } from "@/lib/forms/signup-open";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -90,6 +92,18 @@ export default async function EventPage({ params }: Props) {
             <div>
               {event.description?.length ? <RichText value={event.description} size="lg" /> : <p className="text-body text-ink-2">Podrobnosti bodo objavljene.</p>}
             </div>
+            {/* US-016: online signups while open and before the deadline. */}
+            {signupOpenNow(event.signup.open, event.signup.deadline) ? (
+              <section aria-labelledby="prijava" className="mt-10 border-t border-stone/70 pt-8">
+                <h2 id="prijava" className="text-h3">
+                  Prijava
+                </h2>
+                {event.signup.deadline ? <p className="mt-2 text-small text-ink-3">Prijave do {formatDate(event.signup.deadline)}.</p> : null}
+                <div className="mt-6">
+                  <SignupForm target={{ eventId: Number(event._id.replace("event-", "")) }} />
+                </div>
+              </section>
+            ) : null}
           </div>
           <aside className="space-y-5 self-start">
             <div className={cn(tile, "p-6 sm:p-8")}>

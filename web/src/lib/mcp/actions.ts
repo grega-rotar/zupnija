@@ -45,6 +45,10 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
     "Create a parish event (no id) or replace an existing one (id from get_overview events). Editing replaces every field, so send the full event: title, date YYYY-MM-DD, time HH:MM, place, description, onFrontPage, season (\"advent\" | \"oratorij\" puts it in that seasonal calendar on /koledar; omit for none). Signups are set separately with event.signup.",
   "calendar.setPdf":
     "Attach the printed annual calendar (PDF) to a pastoral year so /koledar shows »Prenesi letni koledar (PDF)«, or take it off (fileId null). year = \"2026-27\" (1 September to 31 August; get_overview koledar.year). fileId = the media id of a PDF already uploaded in the editor (file-<sha1>-pdf, e.g. from a parishDocument in get_content); uploading is not possible over MCP.",
+  "event.signup":
+    "Open or close online signups for an event (eventId from get_overview events): open true/false, deadline = last day to sign up (YYYY-MM-DD) or null for until the event. The event page then shows a signup form (name, e-mail, phone, number of people, message); signups are mailed to the parish and counted in get_overview signups.",
+  "group.signup":
+    "Open or close online signups for a group (id = parishGroup document id from list_content): open true/false. The group page then shows a signup form; signups are mailed to the parish.",
   "event.delete": "Delete an event (owner only, cannot be queued for approval).",
   "bulletin.publish":
     "Publish a bulletin (oznanila) whose draft was read in the editor. Every flagged intention or event needs a resolution: resolutions = { <item id>: <chosen option or corrected value> }. Read the draft with get_bulletin first. A whole month goes live (public + e-mailed) at 06:00 on the last Sunday of the month before; now: true publishes it at once (»Objavi takoj«). A week goes live at once.",

@@ -349,6 +349,9 @@ export const events = pgTable(
     onFrontPage: boolean("on_front_page").notNull().default(false),
     /** The seasonal calendar it belongs to on /koledar (US-010): "advent" | "oratorij"; null = none. */
     season: text("season"),
+    /** Online signups on the event's page (US-016), until `signupDeadline` (inclusive) when set. */
+    signupOpen: boolean("signup_open").notNull().default(false),
+    signupDeadline: date("signup_deadline"),
     /** The Sanity slug of an imported event, so old /dogodki/<slug> links still resolve. */
     legacySlug: text("legacy_slug").unique(),
     /** The bulletin this event was read from (publish creates it). */
@@ -690,6 +693,28 @@ export const formSubmissions = pgTable(
     createdAt: created(),
   },
   (t) => [index("form_submissions_created").on(t.createdAt)],
+);
+
+/**
+ * Online signups (US-016) for an event (`eventId`) or a group (`groupId`, the
+ * parishGroup document id). Mailed to the parish and listed in the editor.
+ */
+export const signups = pgTable(
+  "signups",
+  {
+    id: serial("id").primaryKey(),
+    eventId: integer("event_id").references(() => events.id, { onDelete: "cascade" }),
+    groupId: text("group_id"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    /** How many people (events only). */
+    people: integer("people").notNull().default(1),
+    message: text("message"),
+    consentAt: ts("consent_at").notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("signups_event").on(t.eventId), index("signups_group").on(t.groupId)],
 );
 
 /** Hits per form and IP for the public forms' rate limit (5 per 10 minutes). Old rows are pruned on write. */
