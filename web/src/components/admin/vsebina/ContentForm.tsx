@@ -222,14 +222,11 @@ export function ContentForm({ type, id, doc: initial, published: initialPublishe
   return (
     <FormProvider value={{ errors, refs, isNew }}>
       <div className="vs-bar">
-        {def.singleton ? (
-          <span className="vs-bar-l" />
-        ) : (
-          <Link href={`/vsebina/${type}`} className="back">
-            <Icon name="l" />
-            {def.plural}
-          </Link>
-        )}
+        {/* A singleton has no list, so back goes to the Spletna stran overview. */}
+        <Link href={def.singleton ? "/vsebina" : `/vsebina/${type}`} className="back">
+          <Icon name="l" />
+          {def.singleton ? "Spletna stran" : def.plural}
+        </Link>
         <div className="vs-bar-r">
           <span className={dirty ? "vs-state dirty" : "vs-state"} aria-live="polite">
             {state}

@@ -7,7 +7,7 @@ import { useAssistant } from "./AssistantContext";
 import { Icon } from "./Icon";
 import { ChurchMark } from "@/components/ui/ChurchMark";
 import { MoreSheet, ProfileSheet } from "./sheets";
-import { currentItem, editorPath, navFor, type ShellUser } from "./nav";
+import { crumbFor, currentItem, editorPath, navFor, type ShellUser } from "./nav";
 
 /**
  * The editor frame from the prototype: sidebar on wide screens; phone bar,
@@ -18,6 +18,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
   const path = editorPath(usePathname() ?? "/");
   const items = navFor(me);
   const cur = currentItem(items, path);
+  const [crumbSection, crumbPage] = crumbFor(items, path);
   const canUpload = me.isOwner || me.sections.includes("oznanila");
   const badge = me.isOwner && approvals > 0 ? approvals : 0;
   const { openAssistant } = useAssistant();
@@ -34,7 +35,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
 
   const tabs = items.length <= 4 ? items : items.slice(0, 3);
   const more = items.length > 4 ? items.slice(3) : [];
-  const moreCurrent = more.length > 0 && !tabs.some((t) => t.href === cur.href);
+  const moreCurrent = !!cur && more.some((t) => t.href === cur.href);
   const avatarCls = `avatar${me.isOwner ? " moss" : ""}`;
 
   return (
@@ -48,22 +49,16 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
           </div>
         </div>
         <nav className="nav" aria-label="Razdelki">
-          {items.map((n, i) => (
-            <NavLinkWithSep
-              key={n.href}
-              sep={n.href === "/zgodovina" || (!n.group && !!items[i - 1]?.group)}
-              heading={n.group && n.group !== items[i - 1]?.group ? n.group : undefined}
-            >
-              <Link href={n.href} aria-current={cur.href === n.href ? "page" : undefined}>
-                <span className={`tile${GREY.has(n.href) || n.group ? " n" : ""}`}>
-                  <Icon name={n.icon} />
-                </span>
-                {n.label}
-                {n.href === "/" && badge ? (
-                  <span className="count">{badge}</span>
-                ) : null}
-              </Link>
-            </NavLinkWithSep>
+          {items.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={cur?.href === n.href ? "page" : undefined}>
+              <span className="tile">
+                <Icon name={n.icon} />
+              </span>
+              {n.label}
+              {n.href === "/" && badge ? (
+                <span className="count">{badge}</span>
+              ) : null}
+            </Link>
           ))}
         </nav>
         <button type="button" className="me" onClick={() => setSheet({ kind: "profile", at: path })}>
@@ -78,7 +73,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
       <div className="mainwrap">
         <header className="topbar">
           <p className="crumb">
-            <span>{cur.group ?? "Urejanje"} ›</span> {cur.label}
+            <span>{crumbSection} ›</span> {crumbPage}
           </p>
         </header>
         <header className="phonebar">
@@ -113,7 +108,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
 
         <nav className="tabbar" aria-label="Razdelki">
           {tabs.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={cur.href === n.href ? "page" : undefined}>
+            <Link key={n.href} href={n.href} aria-current={cur?.href === n.href ? "page" : undefined}>
               <Icon name={n.icon} />
               {n.short ?? n.label}
               {n.href === "/" && badge ? (
@@ -130,26 +125,13 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
         </nav>
       </div>
 
-      {open === "more" ? <MoreSheet items={more} current={cur.href} onClose={close} /> : null}
-      {open === "profile" ? <ProfileSheet me={me} onClose={close} /> : null}
+      {open === "more" ? <MoreSheet items={more} current={cur?.href} onClose={close} /> : null}
+      {open === "profile" ? <ProfileSheet me={me} path={path} onClose={close} /> : null}
     </div>
   );
 }
 
-/** Sidebar tiles are gold for the parish's work, grey for people and history (the prototype's two groups). */
-const GREY = new Set(["/ljudje", "/zgodovina"]);
-
 /** The parish's name, as in the prototype's window: one line, Inter 700. */
 function Wordmark() {
   return <span className="wordmark">Župnija Pirniče</span>;
-}
-
-function NavLinkWithSep({ sep, heading, children }: { sep: boolean; heading?: string; children: React.ReactNode }) {
-  return (
-    <>
-      {sep ? <div className="sep" role="separator" /> : null}
-      {heading ? <p className="navgroup">{heading}</p> : null}
-      {children}
-    </>
-  );
 }
