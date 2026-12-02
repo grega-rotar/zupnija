@@ -1,0 +1,1 @@
+ALTER TABLE "bulletins" ADD COLUMN "go_live_at" timestamp with time zone;

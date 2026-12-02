@@ -31,7 +31,7 @@ const OK_EXT = /\.(jpe?g|png|heic|heif|webp|pdf|xlsx|csv|ods)$/i;
 const OK_MIME = /^(image\/(jpeg|png|heic|heif|webp)|application\/pdf|text\/csv|application\/vnd\.(openxmlformats-officedocument\.spreadsheetml\.sheet|oasis\.opendocument\.spreadsheet))$/;
 
 type Stage = "pick" | "reading" | "review" | "error" | "done";
-type Done = { sent: boolean; historyId: number | null; intentions: number; notices: number; events: number; skipped: number };
+type Done = { sent: boolean; historyId: number | null; intentions: number; notices: number; events: number; skipped: number; goLive?: string | null };
 
 const picksKey = (id: number) => `oznanila-picks-${id}`;
 function loadPicks(id: number): Record<string, string> {
@@ -263,7 +263,7 @@ export function UploadFlow({ initial, target, churches, approval, busyMessage }:
     if (!r.ok) return toast.show({ text: r.error, tone: "error" });
     // Picks stay remembered: after "Razveljavi" the draft comes back already checked.
     const o = r.data;
-    setDone({ sent: o.status === "pending", historyId: o.status === "applied" ? o.historyId : null, intentions: o.intentions, notices: o.notices, events: o.events, skipped: o.skipped });
+    setDone({ sent: o.status === "pending", historyId: o.status === "applied" ? o.historyId : null, intentions: o.intentions, notices: o.notices, events: o.events, skipped: o.skipped, goLive: o.goLive });
     document.getElementById("scroll")?.scrollTo({ top: 0 });
   };
   const save = async () => {
@@ -599,7 +599,7 @@ export function UploadFlow({ initial, target, churches, approval, busyMessage }:
           <p>
             {done.sent
               ? `Oznanila za ${span} bo pregledal župnik. Ko jih potrdi, bodo na strani.`
-              : `Na strani: ${list}.${done.skipped ? ` Že vpisanih (teh nisem podvojil): ${pl(done.skipped, NAM)}.` : ""}${done.historyId ? " Če ste se zmotili, objavo lahko razveljavite." : ""}`}
+              : `${done.goLive ? `${done.goLive}: takrat bodo na strani in poslana naročnikom. ` : ""}Na strani: ${list}.${done.skipped ? ` Že vpisanih (teh nisem podvojil): ${pl(done.skipped, NAM)}.` : ""}${done.historyId ? " Če ste se zmotili, objavo lahko razveljavite." : ""}`}
           </p>
           <div className="acts">
             {done.sent ? null : (

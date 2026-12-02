@@ -41,7 +41,9 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
     "Create a parish event (no id) or replace an existing one (id from get_overview events). Editing replaces every field, so send the full event: title, date YYYY-MM-DD, time HH:MM, place, description, onFrontPage.",
   "event.delete": "Delete an event (owner only, cannot be queued for approval).",
   "bulletin.publish":
-    "Publish a bulletin (oznanila) whose draft was read in the editor. Every flagged intention or event needs a resolution: resolutions = { <item id>: <chosen option or corrected value> }. Read the draft with get_bulletin first.",
+    "Publish a bulletin (oznanila) whose draft was read in the editor. Every flagged intention or event needs a resolution: resolutions = { <item id>: <chosen option or corrected value> }. Read the draft with get_bulletin first. A whole month goes live (public + e-mailed) at 06:00 on the last Sunday of the month before; now: true publishes it at once (»Objavi takoj«). A week goes live at once.",
+  "bulletin.setGoLive":
+    "Set when a published bulletin becomes public and is e-mailed to monthly subscribers. A month goes live by default at 06:00 Europe/Ljubljana on the last Sunday of the month before it (get_overview bulletins[].goLiveAt). at = ISO date-time with offset, e.g. 2026-12-27T06:00:00+01:00; at null or omitted = »Objavi takoj« (now: public and mailed at once, mailed only once ever).",
   "settings.readingHints": "Replace the instructions the bulletin reader follows (owner only). Plain Slovenian text; empty = no hints.",
   "person.invite": "Invite a new helper by e-mail (owner only). sections: mase, oznanila, dogodki, verouk, vsebina, zupnija. requiresApproval true = the priest approves their changes. Sends the invitation e-mail.",
   "person.update": "Change a helper's access (owner only): the complete new list of sections and whether the priest approves their changes.",

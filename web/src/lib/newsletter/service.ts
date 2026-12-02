@@ -14,6 +14,7 @@ import { now } from "@/lib/clock";
 import { sendMail } from "@/lib/mail";
 import { routes } from "@/lib/routes";
 import { absoluteUrl } from "@/lib/seo";
+import { periodLabel } from "@/lib/bulletin/types";
 import { bulletinMail, confirmMail, type BulletinMailInput } from "./content";
 
 const s = schema.newsletterSubscribers;
@@ -152,6 +153,27 @@ export async function queueBulletin(tx: Tx, bulletinId: number, content: Omit<Bu
     }),
   );
   return subscribers.length;
+}
+
+/**
+ * Queue a published bulletin from what is stored (title, issue, article,
+ * notices, the events read from it): for a go-live after the publish (the
+ * scheduler, bulletin.setGoLive). Once, like queueBulletin.
+ */
+export async function queueBulletinFromDb(tx: Tx, bulletinId: number): Promise<number> {
+  const b = schema.bulletins;
+  const [row] = await tx.select().from(b).where(eq(b.id, bulletinId));
+  if (!row || row.mailedAt || row.status !== "published") return 0;
+  const notices = await tx.select({ text: schema.bulletinNotices.text }).from(schema.bulletinNotices).where(eq(schema.bulletinNotices.bulletinId, bulletinId)).orderBy(schema.bulletinNotices.position);
+  const e = schema.events;
+  const events = await tx.select({ title: e.title, date: e.date, time: e.time, place: e.place }).from(e).where(eq(e.sourceBulletinId, bulletinId)).orderBy(e.date, e.time);
+  return queueBulletin(tx, bulletinId, {
+    period: periodLabel(row.periodStart, row.periodEnd),
+    issue: row.issue,
+    article: row.article,
+    notices: notices.map((n) => n.text),
+    events: events.map((x) => ({ ...x, time: x.time === "00:00:00" ? null : x.time.slice(0, 5) })),
+  });
 }
 
 export type NewsletterStats = {

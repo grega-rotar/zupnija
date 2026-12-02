@@ -420,6 +420,13 @@ export const bulletins = pgTable("bulletins", {
   publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
   /** When the newsletter was queued for this bulletin: set once, so a re-publish never mails again. */
   mailedAt: ts("mailed_at"),
+  /**
+   * When the bulletin becomes public (PRD US-002): a month at 06:00 on the last
+   * Sunday of the month before, anything else on publish; "Objavi takoj" = the
+   * publish time. null = published before go-live existed (public). The
+   * scheduler queues the newsletter once it has passed (`mailed_at`).
+   */
+  goLiveAt: ts("go_live_at"),
   createdAt: created(),
   updatedAt: updated(),
 });

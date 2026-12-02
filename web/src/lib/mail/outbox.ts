@@ -15,7 +15,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { now as clockNow } from "@/lib/clock";
-import { addDays, today } from "@/lib/dates";
+import { addDays, ljubljanaInstant, today } from "@/lib/dates";
 import { sendMail, type OutgoingMail, type SendResult } from "@/lib/mail";
 
 const o = schema.outbox;
@@ -30,16 +30,8 @@ export function dailyLimit(): number {
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_LIMIT;
 }
 
-const offsetFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Ljubljana", timeZoneName: "longOffset" });
-
 /** The instant of `time` ("06:00") on `date` in Ljubljana. */
-export function ljubljanaInstant(date: string, time: string): Date {
-  const guess = new Date(`${date}T${time}:00Z`);
-  const name = offsetFmt.formatToParts(guess).find((p) => p.type === "timeZoneName")?.value ?? "GMT+01:00";
-  const m = name.match(/GMT([+-])(\d{2}):(\d{2})/);
-  const minutes = m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 60;
-  return new Date(guess.getTime() - minutes * 60_000);
-}
+export { ljubljanaInstant };
 
 export type SendDueResult = { sent: number; retry: number; failed: number; held: number; deferred: number };
 type Sender = (mail: OutgoingMail) => Promise<SendResult>;

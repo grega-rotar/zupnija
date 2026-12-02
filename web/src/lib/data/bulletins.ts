@@ -10,9 +10,9 @@
  * from src/lib/data/masses.ts, its events from src/lib/data/events.ts.
  */
 import "server-only";
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { today } from "@/lib/clock";
+import { now, today } from "@/lib/clock";
 import { formatWeekSpan, type IsoDate } from "@/lib/dates";
 import { routes } from "@/lib/routes";
 import { cached } from "./cache";
@@ -100,7 +100,10 @@ async function withNotices(rows: Row[]): Promise<PublicBulletin[]> {
   });
 }
 
-const published = () => eq(b.status, "published");
+/** Published and live: no go-live (older bulletins) or one that has passed (US-002). */
+const published = () => and(eq(b.status, "published"), or(isNull(b.goLiveAt), lte(b.goLiveAt, now())))!;
+/** A whole month (1st to its last day). */
+const wholeMonth = sql`(extract(day from ${b.periodStart}) = 1 and ${b.periodEnd} = (${b.periodStart} + interval '1 month' - interval '1 day')::date)`;
 const select = () => db.select(cols).from(b).leftJoin(u, eq(u.id, b.uploadId));
 const length = sql`(${b.periodEnd} - ${b.periodStart})`;
 
@@ -114,6 +117,22 @@ const covering = cached(
     return (await withNotices(rows))[0] ?? null;
   },
   "bulletins:covering",
+  ["bulletins"],
+);
+
+/**
+ * A month that went live before it starts (US-002: on the last Sunday of the
+ * month before): from then on it is the current bulletin. The earliest one.
+ */
+const released = cached(
+  async (date: IsoDate): Promise<PublicBulletin | null> => {
+    const rows = await select()
+      .where(and(published(), isNotNull(b.goLiveAt), gt(b.periodStart, date), wholeMonth))
+      .orderBy(asc(b.periodStart))
+      .limit(1);
+    return (await withNotices(rows))[0] ?? null;
+  },
+  "bulletins:released",
   ["bulletins"],
 );
 
@@ -160,12 +179,13 @@ const withEvents = async (x: PublicBulletin | null): Promise<PublicBulletinWithE
   x ? { ...x, events: await getEventsInRange(x.periodStart, x.periodEnd) } : null;
 
 /**
- * The bulletin to show now: the published one covering today (a month over
- * an old week), else the latest one that has started.
+ * The bulletin to show now: next month once it has gone live (US-002), else
+ * the published one covering today (a month over an old week), else the
+ * latest one that has started.
  */
 export async function getCurrentBulletin(): Promise<PublicBulletinWithEvents | null> {
   const t = today();
-  return withEvents((await covering(t)) ?? (await latestFrom(t)));
+  return withEvents((await released(t)) ?? (await covering(t)) ?? (await latestFrom(t)));
 }
 
 /** The published bulletin covering `date` (e.g. a week's Sunday on the old weekly routes). */
