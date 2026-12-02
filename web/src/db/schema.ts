@@ -266,6 +266,11 @@ export const churches = pgTable("churches", {
   name: text("name").notNull(),
   shortName: text("short_name").notNull(),
   position: integer("position").notNull().default(0),
+  /**
+   * The church takes Mass intentions (US-014). Off for Cerkev sv. Tomaža: no
+   * requests for it, and no intention at it is ever public. Its Masses still show.
+   */
+  acceptsIntentions: boolean("accepts_intentions").notNull().default(true),
 });
 
 export const massTypeEnum = pgEnum("mass_type", ["regular", "sunday", "family", "children", "youth", "evening"]);
@@ -342,6 +347,11 @@ export const events = pgTable(
     place: text("place").notNull(),
     description: text("description").notNull().default(""),
     onFrontPage: boolean("on_front_page").notNull().default(false),
+    /** The seasonal calendar it belongs to on /koledar (US-010): "advent" | "oratorij"; null = none. */
+    season: text("season"),
+    /** Online signups on the event's page (US-016), until `signupDeadline` (inclusive) when set. */
+    signupOpen: boolean("signup_open").notNull().default(false),
+    signupDeadline: date("signup_deadline"),
     /** The Sanity slug of an imported event, so old /dogodki/<slug> links still resolve. */
     legacySlug: text("legacy_slug").unique(),
     /** The bulletin this event was read from (publish creates it). */
@@ -420,6 +430,13 @@ export const bulletins = pgTable("bulletins", {
   publishedBy: text("published_by").references(() => user.id, { onDelete: "set null" }),
   /** When the newsletter was queued for this bulletin: set once, so a re-publish never mails again. */
   mailedAt: ts("mailed_at"),
+  /**
+   * When the bulletin becomes public (PRD US-002): a month at 06:00 on the last
+   * Sunday of the month before, anything else on publish; "Objavi takoj" = the
+   * publish time. null = published before go-live existed (public). The
+   * scheduler queues the newsletter once it has passed (`mailed_at`).
+   */
+  goLiveAt: ts("go_live_at"),
   createdAt: created(),
   updatedAt: updated(),
 });
@@ -559,6 +576,10 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   consentAt: ts("consent_at").notNull(),
   confirmedAt: ts("confirmed_at"),
   unsubscribedAt: ts("unsubscribed_at"),
+  /** Wants the monthly bulletin (US-006); every address from before the choice is monthly. */
+  wantsMonthly: boolean("wants_monthly").notNull().default(true),
+  /** Wants the weekly mail every Sunday (US-007). */
+  wantsWeekly: boolean("wants_weekly").notNull().default(false),
   createdAt: created(),
 });
 
@@ -585,6 +606,17 @@ export const outbox = pgTable(
   },
   (t) => [index("outbox_due").on(t.status, t.sendAfter)],
 );
+
+/**
+ * One row per weekly mail (US-007): the Monday of the week it announces. The
+ * scheduler inserts it before queueing, so a second run that Sunday queues
+ * nothing. `count` = mails queued (0 for an empty week, which is skipped).
+ */
+export const weeklySent = pgTable("weekly_sent", {
+  weekStart: date("week_start").primaryKey(),
+  count: integer("count").notNull().default(0),
+  createdAt: created(),
+});
 
 // ── Requests from the public forms (PRD US-006/007/008) ─────────────────────
 export const requestStatusEnum = pgEnum("request_status", ["new", "done", "declined"]);
@@ -639,6 +671,50 @@ export const sacramentRequests = pgTable(
     createdAt: created(),
   },
   (t) => [index("sacrament_requests_status").on(t.status)],
+);
+
+/**
+ * Every submission of every public form (US-015): the parish's inbox in the
+ * editor (Sporočila), whether or not the mail to the parish went out. `form`:
+ * kontakt | namen | vpis | obvestila | dogodek | skupina. `text` is what the
+ * mail said; `ref` points to the form's own record ("intention_request:5",
+ * "signup:3"). `mailedTo` is null when there was no recipient (Nastavitve).
+ */
+export const formSubmissions = pgTable(
+  "form_submissions",
+  {
+    id: serial("id").primaryKey(),
+    form: text("form").notNull(),
+    subject: text("subject").notNull(),
+    text: text("text").notNull(),
+    replyTo: text("reply_to"),
+    ref: text("ref"),
+    mailedTo: text("mailed_to"),
+    createdAt: created(),
+  },
+  (t) => [index("form_submissions_created").on(t.createdAt)],
+);
+
+/**
+ * Online signups (US-016) for an event (`eventId`) or a group (`groupId`, the
+ * parishGroup document id). Mailed to the parish and listed in the editor.
+ */
+export const signups = pgTable(
+  "signups",
+  {
+    id: serial("id").primaryKey(),
+    eventId: integer("event_id").references(() => events.id, { onDelete: "cascade" }),
+    groupId: text("group_id"),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    /** How many people (events only). */
+    people: integer("people").notNull().default(1),
+    message: text("message"),
+    consentAt: ts("consent_at").notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("signups_event").on(t.eventId), index("signups_group").on(t.groupId)],
 );
 
 /** Hits per form and IP for the public forms' rate limit (5 per 10 minutes). Old rows are pruned on write. */

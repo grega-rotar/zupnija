@@ -2,7 +2,7 @@
  * Events for the editor's Dogodki screen: upcoming events plus helpers'
  * pending event.save requests (new events and edits), marked as pending.
  */
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray } from "drizzle-orm";
 import { db as defaultDb, schema, type Db } from "@/db";
 import { today } from "@/lib/clock";
 import { formatMonthLong } from "@/lib/dates";
@@ -28,6 +28,10 @@ export type EventItem = {
   place: string;
   description: string;
   onFrontPage: boolean;
+  /** The seasonal calendar on /koledar (US-010). */
+  season: "advent" | "oratorij" | null;
+  /** Online signups (US-016): open, the deadline, and how many came in. */
+  signup: { open: boolean; deadline: string | null; count: number };
   /** Set when a helper's change waits for the owner; the fields above then show the proposal. */
   pending: EventPending | null;
 };
@@ -48,6 +52,8 @@ const fromRow = (r: EventRow): EventItem => ({
   place: r.place,
   description: r.description,
   onFrontPage: r.onFrontPage,
+  season: r.season === "advent" || r.season === "oratorij" ? r.season : null,
+  signup: { open: r.signupOpen, deadline: r.signupDeadline, count: 0 },
   pending: null,
 });
 
@@ -72,6 +78,8 @@ function applyPending(item: EventItem | null, cr: Awaited<ReturnType<typeof pend
     place: p.place,
     description: p.description ?? "",
     onFrontPage: p.onFrontPage ?? false,
+    season: p.season ?? null,
+    signup: item?.signup ?? { open: false, deadline: null, count: 0 },
     pending: { changeRequestId: cr.id, isNew: !p.id, by: cr.createdBy, byName: cr.byName, at: cr.createdAt },
   };
 }
@@ -98,6 +106,15 @@ export async function listEvents(dbx: Db = defaultDb): Promise<EventItem[]> {
       items.set(`cr${c.id}`, applyPending(null, c));
     }
   }
+  // US-016: how many signed up for each event.
+  const ids = [...items.values()].map((i) => i.id).filter((id): id is number => id != null);
+  const counts = ids.length
+    ? await dbx.select({ id: schema.signups.eventId, n: count() }).from(schema.signups).where(inArray(schema.signups.eventId, ids)).groupBy(schema.signups.eventId)
+    : [];
+  for (const i of items.values()) {
+    const n = counts.find((c) => c.id === i.id)?.n;
+    if (n) i.signup = { ...i.signup, count: n };
+  }
   return [...items.values()].filter((i) => i.date >= from).sort(byWhen);
 }
 
@@ -118,6 +135,8 @@ export async function getEvent(id: number, dbx: Db = defaultDb): Promise<(EventI
   const [row] = await dbx.select().from(schema.events).where(eq(schema.events.id, id));
   if (!row) return null;
   const item = fromRow(row);
+  const [{ n }] = await dbx.select({ n: count() }).from(schema.signups).where(eq(schema.signups.eventId, id));
+  item.signup = { ...item.signup, count: n };
   const cr = (await pendingSaves(dbx)).filter((c) => (c.payload as EventSavePayload).id === id).pop();
   return { ...item, proposed: cr ? applyPending(item, cr) : null };
 }

@@ -102,7 +102,7 @@ describe("assistant context with the seed data", () => {
   });
 
   it("maps a bulletin list entry", () => {
-    const e = { id: 1, periodStart: "2026-10-01", periodEnd: "2026-10-31", title: "Oktober 2026", status: "published" as const, itemCount: 35, flagCount: 0, noticeCount: 10, eventCount: 7, publishedAt: null, publishedBy: null, updatedAt: null };
+    const e = { id: 1, periodStart: "2026-10-01", periodEnd: "2026-10-31", title: "Oktober 2026", status: "published" as const, itemCount: 35, flagCount: 0, noticeCount: 10, eventCount: 7, publishedAt: null, publishedBy: null, goLiveAt: null, updatedAt: null };
     expect(bulletinOf(e)).toEqual({ id: 1, from: "2026-10-01", to: "2026-10-31", title: "Oktober 2026", status: "published", notices: 10, items: 35, flags: 0 });
   });
 

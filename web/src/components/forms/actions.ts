@@ -1,7 +1,6 @@
 "use server";
 
-import { getContactRecipient } from "@/sanity/data";
-import { sendContactMessage } from "@/lib/mail";
+import { notifyParish } from "@/lib/forms/parish";
 
 export type ContactFormState = {
   status: "idle" | "success" | "error";
@@ -52,19 +51,16 @@ export async function submitContactForm(_prev: ContactFormState, form: FormData)
     return { status: "error", message: "Preverite označena polja.", errors, values };
   }
 
-  const recipient = await getContactRecipient();
-  const to = recipient?.recipient;
-  if (!to) {
-    return {
-      status: "error",
-      message: "Sporočila trenutno ni mogoče poslati. Pokličite župnišče ali pišite po e-pošti.",
-      values,
-    };
-  }
-
-  const result = await sendContactMessage(to, values);
-  if (!result.ok) {
-    return { status: "error", message: "Sporočila ni bilo mogoče poslati. Poskusite pozneje ali pokličite župnišče.", values };
-  }
+  // US-015: stored for the editor's Sporočila, then mailed to the parish inbox (reply goes to the sender).
+  await notifyParish(
+    "kontakt",
+    `[Spletna stran] ${values.subject || "Sporočilo s spletnega obrazca"}`,
+    [
+      ["Ime", values.name],
+      ["E-pošta", values.email],
+      ["Telefon", values.phone],
+    ],
+    { body: values.message, replyTo: values.email },
+  );
   return { status: "success", message: "Hvala za sporočilo. Odgovorili vam bomo, kakor hitro bo mogoče." };
 }

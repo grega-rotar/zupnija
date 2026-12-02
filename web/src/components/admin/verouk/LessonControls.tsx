@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cancelLessonFromPanel, restoreLessonFromCard } from "@/app/admin/(app)/verouk/actions";
+import { cancelLessonFromPanel, restoreLessonFromCard, updateGroupFromPanel } from "@/app/admin/(app)/verouk/actions";
 import { Panel } from "@/components/admin/Panel";
 import { useToast } from "@/components/admin/Toast";
 import { Button } from "@/components/admin/ui";
@@ -95,6 +95,63 @@ export function CancelPanel({ groupId, date, name, when }: { groupId: number; da
             <small>Starši ga vidijo na strani Verouk pri tej skupini.</small>
           )}
         </label>
+      </form>
+    </Panel>
+  );
+}
+
+/** "Uredi" on a group (US-008): its room and time, through catechesisGroup.update. */
+export function GroupPanel({ groupId, name, place, time }: { groupId: number; name: string; place: string; time: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [where, setWhere] = useState(place);
+  const [at, setAt] = useState(time.slice(0, 5));
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  const close = () => router.replace("/verouk", { scroll: false });
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    start(async () => {
+      const r = await updateGroupFromPanel({ groupId, place: where, time: at });
+      if (!r.ok) return setErr(errText(r.error));
+      toast.show(r.data.status === "pending" ? { text: "Poslano župniku v potrditev." } : { text: "Shranjeno", historyId: r.data.historyId });
+      close();
+    });
+  }
+
+  return (
+    <Panel
+      eyebrow="Verouk"
+      title={name}
+      sub="Prostor in ura srečanj"
+      onClose={close}
+      footer={
+        <>
+          <Button variant="primary" size="lg" type="submit" form="group-edit" disabled={busy} aria-busy={busy}>
+            Shrani
+          </Button>
+          <Button variant="ghost" size="lg" onClick={close}>
+            Prekliči
+          </Button>
+        </>
+      }
+    >
+      <form id="group-edit" className={s.form} onSubmit={submit} noValidate>
+        <label className="field">
+          <span>Prostor</span>
+          <input id="f-place" value={where} onChange={(e) => (setWhere(e.target.value), setErr(null))} aria-invalid={err ? true : undefined} />
+        </label>
+        <label className="field">
+          <span>Ura</span>
+          <input id="f-time" type="time" value={at} onChange={(e) => (setAt(e.target.value), setErr(null))} />
+        </label>
+        {err ? (
+          <small className={s.err} role="alert">
+            {err}
+          </small>
+        ) : null}
       </form>
     </Panel>
   );

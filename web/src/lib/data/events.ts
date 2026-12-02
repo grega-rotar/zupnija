@@ -15,14 +15,19 @@ import { truncate } from "@/lib/utils";
 import type { EventCardData } from "@/components/events/EventCard";
 import { cached, ljubljanaIso } from "./cache";
 import { textBlocks, type TextBlock } from "./text";
+import { withoutBirma } from "@/lib/sacraments/birma";
+import { isSeason, type EventSeason } from "@/lib/koledar/pastoral-year";
 
-export type PublicEvent = EventCardData;
+/** An event card, plus its seasonal calendar on /koledar (US-010). */
+export type PublicEvent = EventCardData & { season?: EventSeason | null };
 
 /** One event page. The fields Sanity events had and the editor doesn't (image, church, organizer …) are null. */
 export type PublicEventDetail = PublicEvent & {
   /** The description as rich-text blocks (the card's `summary` is a shortened copy). */
   description: TextBlock[];
   descriptionText: string;
+  /** Online signups (US-016): switched on, and the last day to sign up (null = until the event). */
+  signup: { open: boolean; deadline: string | null };
 };
 
 const e = schema.events;
@@ -55,6 +60,7 @@ function toCard(r: Row): PublicEvent {
     category: null,
     summary: r.description.trim() ? truncate(r.description.trim().replace(/\s+/g, " "), 160) : null,
     featured: r.onFrontPage,
+    season: isSeason(r.season) ? r.season : null,
     locationName: r.place || null,
     church: null,
     image: null,
@@ -84,30 +90,38 @@ const byId = cached(
   async (id: string): Promise<PublicEventDetail | null> => {
     const [row] = await db.select().from(e).where(eq(e.id, Number(id)));
     if (!row) return null;
-    return { ...toCard(row), description: textBlocks(row.description, `e${row.id}p`), descriptionText: row.description.trim() };
+    return {
+      ...toCard(row),
+      description: textBlocks(row.description, `e${row.id}p`),
+      descriptionText: row.description.trim(),
+      signup: { open: row.signupOpen, deadline: row.signupDeadline },
+    };
   },
   "events:one",
   ["events"],
 );
 
+/** Birma events are public only while "Birma letos" is on (US-009). */
+const shown = (list: PublicEvent[]) => withoutBirma(list, (x) => x.title);
+
 /** Events from today on, soonest first. */
 export async function getUpcomingEvents(limit = 30): Promise<PublicEvent[]> {
-  return (await upcoming(today())).slice(0, limit);
+  return (await shown(await upcoming(today()))).slice(0, limit);
 }
 
 /** The homepage section: upcoming events marked "Pokaži na prvi strani" in the editor. */
 export async function getHomeEvents(limit = 4): Promise<PublicEvent[]> {
-  return (await upcoming(today())).filter((x) => x.featured).slice(0, limit);
+  return (await shown(await upcoming(today()))).filter((x) => x.featured).slice(0, limit);
 }
 
 /** Events before today, latest first (at most 40). */
 export async function getPastEvents(): Promise<PublicEvent[]> {
-  return past(today());
+  return shown(await past(today()));
 }
 
 /** Events in [from, to] (inclusive), e.g. a bulletin's week. */
 export async function getEventsInRange(from: IsoDate, to: IsoDate): Promise<PublicEvent[]> {
-  return inRange(from, to);
+  return shown(await inRange(from, to));
 }
 
 const idByLegacySlug = cached(
@@ -126,5 +140,6 @@ const idByLegacySlug = cached(
  */
 export async function getEvent(slug: string): Promise<PublicEventDetail | null> {
   const id = (await idByLegacySlug(slug)) ?? /(?:^|-)(\d{1,9})$/.exec(slug)?.[1];
-  return id ? byId(id) : null;
+  const event = id ? await byId(id) : null;
+  return event && (await shown([event])).length ? event : null;
 }

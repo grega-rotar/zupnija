@@ -49,3 +49,8 @@ export async function reorderContent(type: string, ids: string[]): Promise<Actio
 export async function publishContent(id: string, published: boolean): Promise<ActionResult<ContentDone>> {
   return run("content.publish", { id, published }, applied);
 }
+
+/** "Birma letos" in Nastavitve (US-009): settings.birma. */
+export async function setBirma(on: boolean): Promise<ActionResult<ContentDone>> {
+  return run("settings.birma", { on }, applied);
+}

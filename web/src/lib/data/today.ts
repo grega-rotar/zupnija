@@ -183,6 +183,16 @@ export function widgetDayLabel(target: IsoDate, base: IsoDate): string {
   return heading;
 }
 
+/**
+ * The church in the narrow week tile (US-004, 0a6f5fe): the short name without
+ * "Cerkev"/"cerkev" ("Marijina", "Sv. Križ"), else the full name; never empty
+ * while the Mass has a church.
+ */
+export function tileChurch(church: { shortName?: string | null; name?: string | null } | null | undefined): string {
+  const short = (church?.shortName ?? "").replace(/ cerkev$/, "").replace(/^Cerkev /, "").trim();
+  return short || church?.shortName?.trim() || church?.name?.trim() || "";
+}
+
 export type WeekAheadDay = {
   date: IsoDate;
   /** "ČET", Sundays and feasts "NED · VSI SVETI". */
@@ -214,7 +224,7 @@ export function massesUntilSunday(days: MassDay[], date: IsoDate): WeekAheadDay[
         masses: d.masses.map((m) => ({
           key: m.key,
           label: formatTime(m.time),
-          church: (m.church?.shortName ?? "").replace(/ cerkev$/, "").replace(/^Cerkev /, ""),
+          church: tileChurch(m.church),
           cancelled: m.status === "cancelled",
         })),
       };

@@ -412,12 +412,92 @@ through it. Code: `web/src/lib/mcp/`, OAuth in `web/src/lib/auth.ts`.
   pages), so permissions, approval, history and undo are the same as on the
   screens. A new engine action needs a line in `ACTION_DESCRIPTIONS`
   (`lib/mcp/actions.ts`; a test fails otherwise).
+- **Meeting changes (December 2026, PRD `tasks/prd-meeting-fixes-dec-2026.md`).**
+  New engine actions, each in `ACTION_DESCRIPTIONS`: `settings.birma` {on},
+  `calendar.setPdf` {year "2026-27", fileId of an uploaded PDF | null},
+  `bulletin.setGoLive` {bulletinId, at ISO | null = now}, `event.signup`
+  {eventId, open, deadline?}, `group.signup` {id, open}, `group.category`
+  {id, category}, `person.visibility` {id, photo?, email?, phone?},
+  `church.acceptsIntentions` {slug, accepts} and `catechesisGroup.update`
+  {groupId, name?, weekday?, time?, place?}; `bulletin.publish` takes
+  `now: true` and `event.save` a `season`. `get_overview` adds a `meeting`
+  block (`lib/mcp/meeting.ts`): `birmaThisYear`, `nextBulletin` (its
+  `goLiveAt`), `subscribers` {monthly, weekly, both}, open `signups` per event
+  and group with counts, `koledar` (the pastoral year and its PDF), `liturgy`
+  (today's saint and thought, or null) and `churches` with
+  `acceptsIntentions`; events carry `season`/`signupOpen`/`signupDeadline`
+  and bulletins `goLiveAt`. `list_content`/`get_content` fill in group
+  `category`/`signupOpen`, person `showPhoto`/`showEmail`/`showPhone` and
+  church `acceptsIntentions`. `INSTRUCTIONS` state the name rule
+  ("Župnija Pirniče" only), the last-Sunday bulletin rule and that sv. Tomaž
+  takes no intentions.
 - **Not over MCP yet:** uploading or reading a new bulletin and editing a
-  bulletin draft (these are not engine actions); uploading images and files.
+  bulletin draft (these are not engine actions); uploading images and files
+  (`calendar.setPdf` takes the id of a PDF already uploaded in the editor).
 - **Env:** nothing new. `BETTER_AUTH_URL` must be the public
   `https://$ADMIN_HOST` (it is the issuer and the resource the tokens are
   bound to), and `BETTER_AUTH_SECRET` also signs the authorize request passed
   to the consent screen.
+
+### Changes after the parish meeting (December 2026)
+
+PRD `tasks/prd-meeting-fixes-dec-2026.md`, spec
+`specs/features/site/meeting-fixes-dec-2026.md`. Migrations 0010–0021.
+
+- **Name** (`lib/site/name.ts`): `parishName()` everywhere the settings name
+  is shown (titles, Open Graph, JSON-LD, the calendar feed) drops a "pod
+  Šmarno goro" suffix; every mail is sent as `Župnija Pirniče <address>`
+  (`mailFrom`, whatever `CONTACT_FROM_EMAIL` holds). Migration 0010 took the
+  phrase out of stored content.
+- **Bulletin go-live** (`lib/bulletin/schedule.ts`, `release.ts`):
+  `bulletins.go_live_at`. Publishing a whole month stores 06:00
+  Europe/Ljubljana on the last Sunday of the month before (or now, if that
+  is past, or with "Objavi takoj"); other periods go live on publish. The
+  public reads (`lib/data/bulletins.ts`) skip a bulletin before its
+  go-live, and once a month has gone live it is the current one even before
+  its 1st. The newsletter is queued at go-live, once (`mailed_at`).
+- **Scheduler** (`lib/schedule.ts`): `/api/cron/outbox` (every 5 minutes,
+  unchanged cron) first releases due bulletins (and expires the `bulletins`
+  cache) and on Sunday from 12:00 queues the weekly mail
+  (`lib/newsletter/weekly.ts`, once per week through `weekly_sent`; an empty
+  week logs `[tedenska] prazen teden`). The response has a `schedule` field.
+- **Newsletter lists:** `newsletter_subscribers.wants_monthly` (default true)
+  and `wants_weekly`. Bulletins go to monthly subscribers, the weekly mail to
+  weekly ones. The link in every mail (`/obvestila/odjava?token=…`) leads to
+  `/obvestila/nastavitve`, where either list can be turned off (both =
+  unsubscribed); the List-Unsubscribe header carries `&seznam=mesecna|tedenska`
+  so a one-click POST turns off only that list. The sender drops queued mails
+  of a list the subscriber turned off.
+- **hozana** (`lib/liturgy/hozana.ts`): `saint` (the day's saint or blessed
+  by rank) and `thought` (the Gospel line until `api.php` has one of its own;
+  PRD Open question 1). Shown on the homepage tile and /berila; nothing
+  without data. Works without `HOZANA_API_KEY`.
+- **Birma** (`lib/sacraments/birma.ts`): app_settings `settings.birmaThisYear`
+  (default off). While off, `withoutBirma` filters birma events, search hits
+  and the birma Verouk group, and /zakramenti hides its tab.
+- **/koledar** (`lib/koledar/`): events of the pastoral year by month;
+  `events.season` (advent | oratorij); the PDF per year in app_settings
+  `calendar.pdf.<2026-27>` (a media id).
+- **Verouk:** enrolment forms (prijavnica/vpisnica) are never listed
+  (`isEnrolmentForm` in `lib/content/read.ts`).
+- **Groups:** `category` and `members` in the parishGroup document; the
+  "vsebina" placeholder is never shown (`isPlaceholder`).
+- **People:** `showPhoto`, `showEmail`, `showPhone` replace `showContact`;
+  `personRef` in `lib/content/read.ts` drops what is not public, so it can't
+  reach any page.
+- **sv. Tomaž:** `churches.accepts_intentions` (off for sv-tomaz; `TRACKED`
+  now includes `churches`). Public Mass lists never carry intentions of such
+  a church; the request form, `intention.add`, `intentions.import`, the
+  bulletin publish and the Koledar.xlsx import refuse or skip them.
+- **Forms** (`lib/forms/parish.ts notifyParish`): every public form's
+  submission is stored in `form_submissions` and mailed once to
+  `contactFormRecipient` (else the parish e-mail); without one it is only
+  stored. The owner sees them in the editor under **Sporočila**
+  (`/sporocila`). Event and group signups (`lib/forms/signup.ts`, table
+  `signups`) go the same way.
+- **Data migrations** (0010, 0014, 0016–0018) move `updated_at`, so a later
+  Sanity content import keeps those rows; 0014 (the 9th grade's room) and 0016
+  (O župniji's text) write a history row, so the priest can undo them.
 
 ### Environment variables
 
@@ -467,15 +547,17 @@ marks the row `failed`. Each mail carries `List-Unsubscribe` and
 `List-Unsubscribe-Post` (one-click POST to `/obvestila/odjava?token=…`).
 Owner sees the numbers in the editor under Ljudje → Naročniki.
 
-The host calls the route every 5 minutes (crontab of `deploy` on t4a):
+Each run also runs the scheduler (bulletin go-live, the Sunday weekly mail;
+see "Changes after the parish meeting" above). The host calls the route every
+5 minutes (crontab of `deploy` on t4a):
 
 ```
 */5 * * * * . /srv/zupnija/.env && curl -fsS -m 240 -H "Authorization: Bearer $CRON_SECRET" https://$DOMAIN/api/cron/outbox >/dev/null
 ```
 
 `X-Cron-Secret: $CRON_SECRET` works as well. The response is JSON
-(`{ sent, retry, failed, held, deferred, deleted }`; `deleted` = unconfirmed
-addresses removed).
+(`{ sent, retry, failed, held, deferred, deleted, schedule }`; `deleted` =
+unconfirmed addresses removed, `schedule` = `{ released, queued, weekly }`).
 
 ### claude-pool on t4a (once)
 

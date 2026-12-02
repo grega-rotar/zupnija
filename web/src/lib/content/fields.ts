@@ -19,6 +19,7 @@
 import { formatDate } from "@/lib/dates";
 import { pathForDocument } from "@/lib/routes";
 import { ARRANGE_HEADING, SACRAMENT_TABS } from "@/lib/sacraments/tabs";
+import { CATEGORY_LABEL, GROUP_CATEGORIES } from "@/lib/groups/category";
 
 export const CONTENT_TYPES = [
   "settings",
@@ -916,7 +917,10 @@ export const TYPES: Record<ContentType, TypeDef> = {
       { kind: "richText", name: "bio", label: "Predstavitev", variant: "simple" },
       { kind: "string", name: "email", label: "E-pošta", format: "email", patternMessage: EMAIL_MSG },
       { kind: "string", name: "phone", label: "Telefon" },
-      { kind: "boolean", name: "showContact", label: "Prikaži kontakt na spletni strani", initial: true },
+      // US-013: each contact is public only when the person wants it (default off).
+      { kind: "boolean", name: "showPhoto", label: "Javno: slika", help: "Fotografija je prikazana na spletni strani." },
+      { kind: "boolean", name: "showEmail", label: "Javno: e-pošta", help: "E-poštni naslov je prikazan na spletni strani." },
+      { kind: "boolean", name: "showPhone", label: "Javno: telefon", help: "Telefon je prikazan na spletni strani." },
       { kind: "number", name: "order", label: "Vrstni red", initial: 10, help: "Manjša številka je prikazana prej." },
     ],
     publicPath: pathFor("person"),
@@ -941,6 +945,14 @@ export const TYPES: Record<ContentType, TypeDef> = {
         help: "Npr. »Mešani pevski zbor«, »Ministranti«, »Župnijska Karitas«.",
       },
       slug("title", 80),
+      {
+        kind: "select",
+        name: "category",
+        label: "Vrsta skupine",
+        options: GROUP_CATEGORIES.map((v) => ({ value: v, label: CATEGORY_LABEL[v] })),
+        initial: "drugo",
+        help: "Skupine za otroke ter sveti in odbori (ŽPS, ŽGS …) so prikazani tudi na strani O župniji.",
+      },
       { kind: "select", name: "icon", label: "Ikona", options: GROUP_ICONS, help: "Prikazana na kartici v seznamu skupin in na strani skupine." },
       { kind: "image", name: "cardImage", label: "Fotografija na kartici", help: "Neobvezno. Na kartici v seznamu skupin se prikaže namesto ikone." },
       {
@@ -978,7 +990,29 @@ export const TYPES: Record<ContentType, TypeDef> = {
         patternMessage: EMAIL_MSG,
         help: `E-pošta župnika (ne skupni naslov župnije). Prazno: ${PRAYER_EMAIL_DEFAULT}.`,
       },
+      {
+        kind: "boolean",
+        name: "signupOpen",
+        label: "Spletne prijave",
+        help: "Na strani skupine je obrazec za prijavo. Prijave pridejo na e-pošto župnije in v Sporočila.",
+      },
       { kind: "reference", name: "contactPerson", label: "Kontaktna oseba", to: ["person"] },
+      {
+        kind: "array",
+        name: "members",
+        label: "Člani",
+        help: "Npr. člani sveta, vsak s svojo vlogo (predsednik, tajnica …). Prikazani na strani skupine.",
+        of: [
+          {
+            type: "groupMember",
+            label: "Član",
+            fields: [
+              { kind: "reference", name: "person", label: "Oseba", to: ["person"], required: true },
+              { kind: "string", name: "role", label: "Vloga v skupini", max: 60, help: "Npr. »predsednik«, »tajnica«, »član«." },
+            ],
+          },
+        ],
+      },
       { kind: "string", name: "contactName", label: "Kontakt (ime)", help: "Če kontaktna oseba ni med osebami." },
       { kind: "string", name: "email", label: "E-pošta", format: "email", patternMessage: EMAIL_MSG },
       { kind: "string", name: "phone", label: "Telefon" },

@@ -31,6 +31,9 @@ export function SubscribersScreen({ stats }: { stats: NewsletterStats }) {
           <p className="text-[1.375rem] font-bold tracking-[-0.03em] text-ink" data-testid="subscriber-count">
             {confirmed(stats.active)} · {stats.pending} čaka potrditev
           </p>
+          <p data-testid="subscriber-lists">
+            Mesečna oznanila: <b>{stats.lists.monthly + stats.lists.both}</b> · Tedenska obvestila: <b>{stats.lists.weekly + stats.lists.both}</b> (oboje: {stats.lists.both})
+          </p>
           {last ? (
             <p data-testid="last-send">
               Zadnja oznanila ({last.title}, {formatDate(last.mailedAt.toISOString())}):{" "}
@@ -55,7 +58,9 @@ export function SubscribersScreen({ stats }: { stats: NewsletterStats }) {
             <div key={sub.email} className="person" style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
               <span className="min-w-0">
                 <b className="block truncate">{sub.email}</b>
-                <p>od {formatDate(sub.since.toISOString())}</p>
+                <p>
+                  od {formatDate(sub.since.toISOString())} · {[sub.monthly && "mesečna", sub.weekly && "tedenska"].filter(Boolean).join(" in ") || "nič"}
+                </p>
               </span>
               <Pill tone={STATUS[sub.status].tone}>{STATUS[sub.status].label}</Pill>
             </div>

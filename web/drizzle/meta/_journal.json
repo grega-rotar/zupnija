@@ -71,6 +71,90 @@
       "when": 1796207677491,
       "tag": "0009_mass_moved_from_time",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796217423879,
+      "tag": "0010_name_without_smarna",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796217789912,
+      "tag": "0011_bulletin_go_live",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796218428924,
+      "tag": "0012_newsletter_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796218572676,
+      "tag": "0013_weekly_sent",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796218767617,
+      "tag": "0014_verouk_9th_grade_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796219499691,
+      "tag": "0015_event_season",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796219673507,
+      "tag": "0016_o_zupniji_old_site",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796219958901,
+      "tag": "0017_group_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796220116729,
+      "tag": "0018_person_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796220469990,
+      "tag": "0019_church_accepts_intentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796220903178,
+      "tag": "0020_form_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796221131209,
+      "tag": "0021_signups",
+      "breakpoints": true
     }
   ]
 }

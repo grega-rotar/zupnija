@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getSacramentsPage, getSettings } from "@/sanity/data";
 import { buildMetadata } from "@/lib/seo";
 import { routes } from "@/lib/routes";
-import { ARRANGE_HEADING } from "@/lib/sacraments/tabs";
+import { ARRANGE_HEADING, visibleTabs } from "@/lib/sacraments/tabs";
+import { birmaVisible } from "@/lib/sacraments/birma";
 import { RichText, type PortableTextValue } from "@/components/sanity/RichText";
 import { SanityImage, hasImage } from "@/components/sanity/SanityImage";
 import { Container, PageHeader, Section, headline } from "@/components/ui/primitives";
@@ -33,6 +34,7 @@ const PUBLISHED = false;
 export default async function SacramentsPage() {
   if (!PUBLISHED) notFound();
   const page = await getSacramentsPage();
+  const tabs = visibleTabs(page.tabs, await birmaVisible());
   return (
     <>
       <PageHeader title="Zakramenti" crumbs={[{ label: "Župnija", href: routes.parish }, { label: "Zakramenti" }]} />
@@ -40,8 +42,8 @@ export default async function SacramentsPage() {
         <Container>
           {page.intro?.length ? <RichText value={page.intro as PortableTextValue} size="lg" className="mx-auto mb-14 max-w-[46rem] lg:mb-20" /> : null}
           <SacramentTabs
-            tabs={page.tabs.map((t) => ({ key: t.key, label: t.label, apart: !!t.apart }))}
-            panels={page.tabs.map((t) => (
+            tabs={tabs.map((t) => ({ key: t.key, label: t.label, apart: !!t.apart }))}
+            panels={tabs.map((t) => (
               <div key={t.key} className="mx-auto max-w-[46rem]">
                 {hasImage(t.image) ? (
                   <SanityImage

@@ -33,7 +33,13 @@ const OTHER = "Drugo";
 
 export type KoledarIntention = { text: string; kind: IntentionKind };
 export type KoledarDay = { date: string; place: Place; intentions: KoledarIntention[] };
-export type Parsed = { days: KoledarDay[]; other: { date: string; text: string }[] };
+/** US-014: intentions for a church that takes none (a "Sv. Tomaž" column, or a cell naming sv. Tomaž). */
+export type Refused = { date: string; place: string; text: string };
+export type Parsed = { days: KoledarDay[]; other: { date: string; text: string }[]; refused?: Refused[] };
+
+/** The import's warning for a skipped row (US-014). */
+export const TOMAZ_WARNING = "Cerkev sv. Tomaža: mašni nameni se ne objavljajo";
+const TOMAZ = /\bsv\.?\s*tomaž/i;
 
 const MAX = 200;
 
@@ -70,16 +76,23 @@ export function parseKoledar(data: ArrayBuffer | Uint8Array): Parsed {
   const dateCol = col("Datum");
   const otherCol = col(OTHER);
 
-  const out: Parsed = { days: [], other: [] };
+  const tomazCol = rows[head].findIndex((h) => /tomaž/i.test(String(h)));
+  const out: Parsed = { days: [], other: [], refused: [] };
   for (const r of rows.slice(head + 1)) {
     const date = isoDate(r[dateCol]);
     if (!date) continue;
     for (const place of Object.keys(PLACES) as Place[]) {
       const cell = String(r[col(place)] ?? "").trim();
-      if (cell) out.days.push({ date, place, intentions: splitIntentions(cell) });
+      if (!cell) continue;
+      // US-014: an intention naming sv. Tomaž is never imported, whichever column it is in.
+      if (TOMAZ.test(cell)) out.refused!.push({ date, place: "Sv. Tomaž", text: cell.replace(/\s+/g, " ") });
+      else out.days.push({ date, place, intentions: splitIntentions(cell) });
     }
+    const tomaz = tomazCol >= 0 ? String(r[tomazCol] ?? "").trim() : "";
+    if (tomaz) out.refused!.push({ date, place: "Sv. Tomaž", text: tomaz.replace(/\s+/g, " ") });
     const other = otherCol >= 0 ? String(r[otherCol] ?? "").trim() : "";
-    if (other) out.other.push({ date, text: other.replace(/\s+/g, " ") });
+    if (other && TOMAZ.test(other)) out.refused!.push({ date, place: "Sv. Tomaž", text: other.replace(/\s+/g, " ") });
+    else if (other) out.other.push({ date, text: other.replace(/\s+/g, " ") });
   }
   return out;
 }
@@ -108,6 +121,8 @@ export type Plan = {
   other: { date: string; day: string; text: string }[];
   /** Days before today in the file (not touched). */
   past: number;
+  /** US-014: intentions for a church that takes none, skipped with `warning`. */
+  skipped: { date: string; day: string; place: string; text: string; warning: string }[];
   tooLong: { date: string; text: string }[];
 };
 
@@ -124,7 +139,9 @@ export async function planKoledar(parsed: Parsed, dbx: Db = defaultDb): Promise<
     other: parsed.other.filter((o) => o.date >= from).map((o) => ({ ...o, day: dayLabel(o.date) })),
     past: new Set(parsed.days.filter((d) => d.date < from).map((d) => d.date)).size,
     tooLong: [],
+    skipped: (parsed.refused ?? []).filter((x) => x.date >= from).map((x) => ({ ...x, day: dayLabel(x.date), warning: TOMAZ_WARNING })),
   };
+  if (plan.skipped.length) console.warn(`[koledar] ${TOMAZ_WARNING} (${plan.skipped.length})`);
   if (!future.length) return plan;
 
   const to = future.reduce((a, d) => (d.date > a ? d.date : a), from);
@@ -144,8 +161,12 @@ export async function planKoledar(parsed: Parsed, dbx: Db = defaultDb): Promise<
 
   for (const d of future) {
     const church = churches.find((x) => x.slug === PLACES[d.place]);
-    const mass = church && masses.find((x) => x.date === d.date && x.churchId === church.id);
     const text = d.intentions.map((x) => x.text).join(" & ");
+    if (church && !church.acceptsIntentions) {
+      plan.skipped.push({ date: d.date, day: dayLabel(d.date), place: d.place, text, warning: `${church.name}: mašni nameni se ne objavljajo` });
+      continue;
+    }
+    const mass = church && masses.find((x) => x.date === d.date && x.churchId === church.id);
     if (!church || !mass) {
       plan.noMass.push({ date: d.date, day: dayLabel(d.date), place: d.place, text });
       continue;
@@ -181,6 +202,13 @@ export const importIntentions = defineAction({
     const found = await tx.select({ id: schema.masses.id, status: schema.masses.status }).from(schema.masses).where(inArray(schema.masses.id, ids));
     if (found.length !== new Set(ids).size) throw new UserError("Nekatere maše medtem ni več. Naložite datoteko znova.");
     if (found.some((x) => x.status === "cancelled")) throw new UserError("Nekatera maša je bila medtem odpovedana. Naložite datoteko znova.");
+    // US-014: never intentions at a church that takes none (an MCP client could name such a Mass).
+    const refusing = await tx
+      .select({ id: schema.masses.id })
+      .from(schema.masses)
+      .innerJoin(schema.churches, eq(schema.churches.id, schema.masses.churchId))
+      .where(and(inArray(schema.masses.id, ids), eq(schema.churches.acceptsIntentions, false)));
+    if (refusing.length) throw new UserError(TOMAZ_WARNING + ".");
   },
   apply: async (p, { track, tx, requestedBy }) => {
     for (const item of p.items) await syncMass(tx, track, item, requestedBy);

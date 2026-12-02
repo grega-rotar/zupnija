@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({
     settings,
     title: "Dokumenti",
-    description: "Obrazci, prijavnice in drugi dokumenti župnije Pirniče.",
+    description: "Obrazci in drugi dokumenti župnije Pirniče.",
     path: routes.documents,
   });
 }

@@ -40,7 +40,7 @@ export async function seedParish(dbx: Db | Tx): Promise<SeededParish> {
     .values([
       { slug: "marijino-vnebovzetje", name: "Župnijska cerkev Marijinega vnebovzetja", shortName: "Marijina cerkev", position: 1 },
       { slug: "sv-kriz", name: "Podružnična cerkev Povišanja svetega Križa", shortName: "Sv. Križ", position: 2 },
-      { slug: "sv-tomaz", name: "Podružnična cerkev sv. Tomaža, apostola", shortName: "Sv. Tomaž", position: 3 },
+      { slug: "sv-tomaz", name: "Podružnična cerkev sv. Tomaža, apostola", shortName: "Sv. Tomaž", position: 3, acceptsIntentions: false },
     ])
     .returning();
   const churches = { marija: ch[0].id, kriz: ch[1].id, tomaz: ch[2].id };

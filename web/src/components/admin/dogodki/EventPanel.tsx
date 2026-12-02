@@ -5,8 +5,9 @@ import { useRef, useState, useTransition } from "react";
 import { deleteEventFromPanel, saveEventFromPanel, type EventField } from "@/app/admin/(app)/dogodki/actions";
 import { Panel } from "@/components/admin/Panel";
 import { useToast } from "@/components/admin/Toast";
-import { Button, Switch } from "@/components/admin/ui";
+import { Button, ChipGroup, Switch } from "@/components/admin/ui";
 import { PLACES } from "@/lib/dogodki/places";
+import { SignupSettings, type SignupRow } from "./SignupSettings";
 import s from "./dogodki.module.css";
 
 export type EventDraft = {
@@ -17,6 +18,8 @@ export type EventDraft = {
   place: string;
   description: string;
   onFrontPage: boolean;
+  /** The seasonal calendar on /koledar (US-010). */
+  season: "advent" | "oratorij" | null;
 };
 
 export type EventPanelProps = {
@@ -26,12 +29,14 @@ export type EventPanelProps = {
   isOwner: boolean;
   /** The viewer's own changes wait for the owner. */
   approval: boolean;
+  /** Online signups of an existing event (US-016). */
+  signups?: { open: boolean; deadline: string | null; list: SignupRow[] } | null;
 };
 
 const FORM_ID = "event-form";
 
 /** The prototype's pEvent(): add or edit one event, in the side panel / bottom sheet. */
-export function EventPanel({ draft, pending, isOwner, approval }: EventPanelProps) {
+export function EventPanel({ draft, pending, isOwner, approval, signups }: EventPanelProps) {
   const router = useRouter();
   const toast = useToast();
   const [f, setF] = useState(draft);
@@ -157,8 +162,19 @@ export function EventPanel({ draft, pending, isOwner, approval }: EventPanelProp
             <textarea id="f-description" value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Kaj naj ljudje vedo? Ni obvezno." {...inv("description")} />
             {msg("description")}
           </label>
+          <div className="field">
+            <span>Koledar</span>
+            <ChipGroup
+              label="Koledar"
+              options={[["", "Brez"], ["advent", "Adventni"], ["oratorij", "Oratorijski"]] as const}
+              value={f.season ?? ""}
+              onChange={(v) => set("season", v === "" ? null : v)}
+            />
+            <small>Dogodek se v letnem koledarju pokaže tudi pod tem koledarjem.</small>
+          </div>
           <Switch label="Pokaži na prvi strani" hint="Med novicami na začetni strani." id="f-front" checked={f.onFrontPage} onChange={(on) => set("onFrontPage", on)} disabled={locked} />
         </fieldset>
+        {draft.id != null && signups ? <SignupSettings eventId={draft.id} open={signups.open} deadline={signups.deadline} list={signups.list} disabled={locked} /> : null}
         {approval || locked ? (
           <div className="banner gold">
             <p>Dogodek bo na strani, ko ga potrdi župnik.</p>

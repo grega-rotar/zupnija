@@ -13,3 +13,4 @@ One file per feature: what it is, its scope, data model, routes and key decision
 | Feature | Status | Spec |
 |---|---|---|
 | Homepage around "today" and parity with Preska and Ribnica | planned | [features/site/site-parity-homepage.md](features/site/site-parity-homepage.md) |
+| Changes after the parish meeting (Dec 2026) | built | [features/site/meeting-fixes-dec-2026.md](features/site/meeting-fixes-dec-2026.md) |

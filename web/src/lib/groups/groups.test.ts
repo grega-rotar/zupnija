@@ -76,10 +76,11 @@ describe("groups page (ZUP-13)", () => {
     expect(TYPES.parishGroup.publicPath?.({ slug: { current: "ministranti" } })).toBe("/zupnija/skupine/ministranti");
   });
 
-  it("a new group's page shows its name, icon and 'vsebina'; existing pages keep their text", async () => {
+  it("a new group's page shows its name and icon, and no placeholder text (US-012); existing pages keep their text", async () => {
     const g = await data.getGroup("ministranti");
     expect(g).toMatchObject({ title: "Ministranti", icon: "ministranti", hideJoin: false, prayerRequests: false });
-    expect(g?.description).toMatchObject([{ _type: "block", children: [{ text: "vsebina" }] }]);
+    // The "vsebina" placeholder stays in the document for the editor but is not shown (US-012).
+    expect(g?.description).toBeNull();
     const zps = await data.getGroup("zupnijski-pastoralni-svet");
     expect(zps?.description?.length).toBeGreaterThan(0);
     expect(JSON.stringify(zps?.description)).not.toContain('"vsebina"');
@@ -125,8 +126,8 @@ describe("prayer request (ZUP-25)", () => {
     clearDevOutbox();
   });
 
-  it("is on for the prayer group only, with the text 'vsebina' above it", async () => {
-    expect(await data.getGroup("molitvena-skupina")).toMatchObject({ prayerRequests: true, prayerIntro: "vsebina" });
+  it("is on for the prayer group only; its placeholder intro 'vsebina' is not shown (US-012)", async () => {
+    expect(await data.getGroup("molitvena-skupina")).toMatchObject({ prayerRequests: true, prayerIntro: null });
     expect((await data.getGroups()).length).toBe(16);
     expect((await data.getGroup("mladinska-skupina"))?.prayerRequests).toBe(false);
   });

@@ -7,6 +7,10 @@ import { readFile } from "node:fs/promises";
 import "@/lib/admin/next";
 import "@/lib/admin/registry";
 import { toResult, UserError, type ActionResult } from "@/lib/admin/errors";
+import { perform } from "@/lib/admin/registry";
+import { refresh } from "next/cache";
+import { now } from "@/lib/clock";
+import { goLiveLabel } from "@/lib/bulletin/schedule";
 import { requireArea } from "@/lib/admin/session";
 import { discardDraft, getBulletin, publishBulletin, saveDraftForLater, startBulletin, startManualBulletin } from "@/lib/bulletin/service";
 import { setReadingHints } from "@/lib/bulletin/hints";
@@ -116,7 +120,7 @@ export async function saveReadingHintsAction(text: string): Promise<ActionResult
   });
 }
 
-export type PublishOutcome = { intentions: number; notices: number; events: number; skipped: number } & (
+export type PublishOutcome = { intentions: number; notices: number; events: number; skipped: number; /** "Objava: ned. 27. 12. 2026 ob 6.00" while the month waits for its go-live. */ goLive?: string | null } & (
   | { status: "applied"; historyId: number }
   | { status: "pending" }
 );
@@ -137,7 +141,8 @@ export async function publishBulletinAction(id: number, draft: unknown, resoluti
     await saveDraftForLater(id, d);
     const r = await publishBulletin(actor, { bulletinId: id, resolutions: resolutions ?? {} });
     if (r.status === "pending") return { status: "pending", intentions, notices: d.notices.length, events, skipped: 0 };
-    const res = (r.result ?? {}) as { intentions?: number; notices?: number; events?: number; skipped?: number };
+    const res = (r.result ?? {}) as { intentions?: number; notices?: number; events?: number; skipped?: number; goLiveAt?: string };
+    const goLive = res.goLiveAt && new Date(res.goLiveAt) > now() ? goLiveLabel(new Date(res.goLiveAt)) : null;
     return {
       status: "applied",
       historyId: r.historyId,
@@ -145,6 +150,18 @@ export async function publishBulletinAction(id: number, draft: unknown, resoluti
       notices: res.notices ?? d.notices.length,
       events: res.events ?? events,
       skipped: res.skipped ?? 0,
+      goLive,
     };
   });
+}
+
+/** "Objavi takoj" on a bulletin waiting for its go-live (US-002): bulletin.setGoLive without a time. */
+export async function goLiveNowAction(bulletinId: number): Promise<ActionResult<{ status: "applied"; historyId: number } | { status: "pending" }>> {
+  const res = await toResult(async () => {
+    const actor = await requireArea("oznanila");
+    const r = await perform(actor, "bulletin.setGoLive", { bulletinId, at: null });
+    return r.status === "applied" ? { status: "applied" as const, historyId: r.historyId } : { status: "pending" as const };
+  });
+  if (res.ok) refresh();
+  return res;
 }

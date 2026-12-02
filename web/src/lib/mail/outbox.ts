@@ -15,7 +15,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { now as clockNow } from "@/lib/clock";
-import { addDays, today } from "@/lib/dates";
+import { addDays, ljubljanaInstant, today } from "@/lib/dates";
 import { sendMail, type OutgoingMail, type SendResult } from "@/lib/mail";
 
 const o = schema.outbox;
@@ -30,16 +30,8 @@ export function dailyLimit(): number {
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_LIMIT;
 }
 
-const offsetFmt = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Ljubljana", timeZoneName: "longOffset" });
-
 /** The instant of `time` ("06:00") on `date` in Ljubljana. */
-export function ljubljanaInstant(date: string, time: string): Date {
-  const guess = new Date(`${date}T${time}:00Z`);
-  const name = offsetFmt.formatToParts(guess).find((p) => p.type === "timeZoneName")?.value ?? "GMT+01:00";
-  const m = name.match(/GMT([+-])(\d{2}):(\d{2})/);
-  const minutes = m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 60;
-  return new Date(guess.getTime() - minutes * 60_000);
-}
+export { ljubljanaInstant };
 
 export type SendDueResult = { sent: number; retry: number; failed: number; held: number; deferred: number };
 type Sender = (mail: OutgoingMail) => Promise<SendResult>;
@@ -80,9 +72,19 @@ export async function sendDue(opts: { limit?: number; send?: Sender; now?: Date 
   );
   const s = schema.newsletterSubscribers;
   const emails = [...new Set(rows.filter((r) => r.kind === "newsletter").map((r) => r.to))];
-  const active = new Set(
-    emails.length ? (await db.select({ email: s.email }).from(s).where(and(inArray(s.email, emails), eq(s.status, "active")))).map((x) => x.email) : [],
+  // Each list's mails only while the subscriber still wants that list (US-006): bulletin:* monthly, weekly:* weekly.
+  const wants = new Map(
+    emails.length
+      ? (await db.select({ email: s.email, monthly: s.wantsMonthly, weekly: s.wantsWeekly }).from(s).where(and(inArray(s.email, emails), eq(s.status, "active")))).map((x) => [x.email, x])
+      : [],
   );
+  const wanted = (to: string, ref: string | null) => {
+    const w = wants.get(to);
+    if (!w) return false;
+    if (ref?.startsWith("bulletin:")) return w.monthly;
+    if (ref?.startsWith("weekly:")) return w.weekly;
+    return true;
+  };
 
   const throttle = !!process.env.RESEND_API_KEY; // the provider takes about 2 requests a second
   for (const row of rows) {
@@ -91,7 +93,7 @@ export async function sendDue(opts: { limit?: number; send?: Sender; now?: Date 
       out.held++;
       continue;
     }
-    if (row.kind === "newsletter" && !active.has(row.to)) {
+    if (row.kind === "newsletter" && !wanted(row.to, row.ref)) {
       await db.update(o).set({ status: "failed", error: "Naročnik ni več prijavljen." }).where(eq(o.id, row.id));
       out.failed++;
       continue;

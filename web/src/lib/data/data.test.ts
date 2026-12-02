@@ -19,6 +19,7 @@ import { getBulletinByStart, getBulletinCovering, getBulletinList, getCurrentBul
 import { getEvent, getEventsInRange, getHomeEvents, getPastEvents, getUpcomingEvents } from "./events";
 import { getChurchMasses, getMassDays, getMassWeek, getUpcomingMasses, getWeekMasses } from "./masses";
 import { getCatechesisGroups } from "./verouk";
+import { BIRMA_KEY } from "@/lib/sacraments/birma";
 
 let s: SeededParish;
 let blaz: Actor;
@@ -26,6 +27,8 @@ let blaz: Actor;
 beforeEach(async () => {
   await resetDb();
   s = await seedParish(db);
+  // The seed has birma events and a birma group; these tests are about everything else (US-009 hides birma by default).
+  await db.insert(schema.appSettings).values({ key: BIRMA_KEY, value: "true" });
   blaz = (await loadActor(db, "blaz")) as Actor;
 });
 

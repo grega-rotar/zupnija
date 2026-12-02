@@ -53,7 +53,7 @@ describe("siteGroupsFor (the Spletna stran overview)", () => {
 
 describe("profileLinks", () => {
   it("gives Ljudje in dostop to the owner only", () => {
-    expect(profileLinks({ isOwner: true }).map((n) => n.href)).toEqual(["/povezave", "/ljudje", "/zgodovina"]);
+    expect(profileLinks({ isOwner: true }).map((n) => n.href)).toEqual(["/povezave", "/sporocila", "/ljudje", "/zgodovina"]);
     expect(profileLinks({ isOwner: false }).map((n) => n.href)).toEqual(["/povezave", "/zgodovina"]);
   });
 });

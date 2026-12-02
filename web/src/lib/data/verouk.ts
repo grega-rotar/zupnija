@@ -11,6 +11,7 @@ import { db, schema } from "@/db";
 import { today } from "@/lib/clock";
 import { addDays, type IsoDate, type Weekday } from "@/lib/dates";
 import { cached, hhmm } from "./cache";
+import { withoutBirma } from "@/lib/sacraments/birma";
 
 const WEEKDAYS: Weekday[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -52,5 +53,6 @@ const load = cached(
 
 /** Every Verouk group with its weekly lesson and upcoming cancellations. */
 export async function getCatechesisGroups(): Promise<PublicCatechesisGroup[]> {
-  return load(today());
+  // The birma group only while "Birma letos" is on (US-009).
+  return withoutBirma(await load(today()), (g) => g.title);
 }

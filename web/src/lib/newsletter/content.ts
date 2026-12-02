@@ -12,11 +12,11 @@ export type Mail = { subject: string; text: string; html: string };
 const C = { paper: "#fafaf8", surface: "#ffffff", line: "#e5e2dc", ink: "#1f1c18", ink2: "#4d4840", ink3: "#6f685e", moss: "#7a5c1e", gold: "#7d5f1c" };
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Helvetica,Arial,sans-serif";
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const para = (s: string) => esc(s).replace(/\n/g, "<br>");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const para = (s: string) => esc(s).replace(/\n/g, "<br>");
 
 /** The page around every mail: paper background, one white tile, a grey footer line. */
-function frame(title: string, body: string, foot: string): string {
+export function frame(title: string, body: string, foot: string): string {
   return `<!doctype html><html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:${C.paper};color:${C.ink};font-family:${FONT};font-size:16px;line-height:1.55">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td align="center" style="padding:32px 16px">
@@ -29,8 +29,8 @@ function frame(title: string, body: string, foot: string): string {
 
 const button = (href: string, label: string) =>
   `<a href="${esc(href)}" style="display:inline-block;background:${C.moss};color:#ffffff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${esc(label)}</a>`;
-const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${C.moss};font-weight:600">${esc(label)}</a>`;
-const h = (text: string) => `<h2 style="margin:28px 0 8px;font-size:17px;font-weight:700;letter-spacing:-0.02em;color:${C.ink}">${esc(text)}</h2>`;
+export const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${C.moss};font-weight:600">${esc(label)}</a>`;
+export const h = (text: string) => `<h2 style="margin:28px 0 8px;font-size:17px;font-weight:700;letter-spacing:-0.02em;color:${C.ink}">${esc(text)}</h2>`;
 
 /** The confirmation mail's wording, verbatim from ZUP-19 (the link is the "Potrdi prijavo" button). */
 export const CONFIRM_GREETING = "Pozdravljeni!";
@@ -38,13 +38,30 @@ export const CONFIRM_BODY = "Na spletni strani zupnija-pirnice.si ste se naroči
 export const CONFIRM_BUTTON = "Potrdi prijavo";
 export const CONFIRM_IGNORE = "Če se niste naročili, sporočilo prezrite – brez potrditve vam oznanil ne bomo pošiljali.";
 
-export function confirmMail(confirmUrl: string): Mail {
-  const text = [CONFIRM_GREETING, "", CONFIRM_BODY, "", `${CONFIRM_BUTTON}: ${confirmUrl}`, "", CONFIRM_IGNORE].join("\n");
+/** What a subscriber gets (US-006): the monthly bulletin, the weekly mail, or both. */
+export type Lists = { monthly: boolean; weekly: boolean };
+export const MONTHLY_LABEL = "mesečna oznanila";
+export const WEEKLY_LABEL = "tedenska obvestila (vsako nedeljo)";
+/** "mesečna oznanila in tedenska obvestila (vsako nedeljo)". */
+export const listsLabel = (l: Lists) => [l.monthly && MONTHLY_LABEL, l.weekly && WEEKLY_LABEL].filter(Boolean).join(" in ");
+
+/**
+ * The confirmation mail. Monthly only (as before US-006): ZUP-19's wording,
+ * verbatim. With the weekly mail it names what was chosen.
+ */
+export function confirmMail(confirmUrl: string, lists: Lists = { monthly: true, weekly: false }): Mail {
+  const onlyMonthly = lists.monthly && !lists.weekly;
+  const subject = onlyMonthly ? CONFIRM_SUBJECT : "Potrdite prijavo na obvestila Župnije Pirniče";
+  const bodyText = onlyMonthly
+    ? CONFIRM_BODY
+    : `Na spletni strani zupnija-pirnice.si ste se naročili na ${listsLabel(lists)}. S klikom na spodnjo povezavo potrdite svoj namen.`;
+  const ignore = onlyMonthly ? CONFIRM_IGNORE : "Če se niste naročili, sporočilo prezrite – brez potrditve vam ne bomo pošiljali ničesar.";
+  const text = [CONFIRM_GREETING, "", bodyText, "", `${CONFIRM_BUTTON}: ${confirmUrl}`, "", ignore].join("\n");
   const body = `<p style="margin:0 0 14px">${esc(CONFIRM_GREETING)}</p>
-<p style="margin:0 0 24px;color:${C.ink2}">${esc(CONFIRM_BODY)}</p>
+<p style="margin:0 0 24px;color:${C.ink2}">${esc(bodyText)}</p>
 <p style="margin:0 0 24px">${button(confirmUrl, CONFIRM_BUTTON)}</p>
-<p style="margin:0;color:${C.ink2}">${esc(CONFIRM_IGNORE)}</p>`;
-  return { subject: CONFIRM_SUBJECT, text, html: frame(CONFIRM_SUBJECT, body, "") };
+<p style="margin:0;color:${C.ink2}">${esc(ignore)}</p>`;
+  return { subject, text, html: frame(subject, body, "") };
 }
 
 export type BulletinMailInput = {

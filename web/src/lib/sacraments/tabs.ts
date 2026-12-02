@@ -28,10 +28,15 @@ export const SACRAMENT_TABS: readonly SacramentTab[] = [
 
 export const isTabKey = (v: string): boolean => SACRAMENT_TABS.some((t) => t.key === v);
 
-/** The tab a URL hash opens ("#pogreb" → "pogreb"); the first tab for anything else. */
-export function tabFromHash(hash: string): string {
+/** The tab a URL hash opens ("#pogreb" → "pogreb"); the first tab for anything else (or a tab not shown, `keys`). */
+export function tabFromHash(hash: string, keys: readonly string[] = SACRAMENT_TABS.map((t) => t.key)): string {
   const key = decodeURIComponent(hash.replace(/^#/, "")).trim().toLowerCase();
-  return isTabKey(key) ? key : SACRAMENT_TABS[0].key;
+  return isTabKey(key) && keys.includes(key) ? key : (keys[0] ?? SACRAMENT_TABS[0].key);
+}
+
+/** The tabs shown: Birma only while "Birma letos" is on (US-009). */
+export function visibleTabs<T extends { key: string }>(tabs: readonly T[], birma: boolean): T[] {
+  return tabs.filter((t) => birma || t.key !== "birma");
 }
 
 /** The retired sacrament documents' `kind` → their tab. */

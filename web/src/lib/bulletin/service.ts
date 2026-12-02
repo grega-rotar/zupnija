@@ -95,6 +95,8 @@ export type BulletinListEntry = {
   eventCount: number;
   publishedAt: Date | null;
   publishedBy: string | null;
+  /** When it becomes public (US-002); null = on publish / before go-live existed. */
+  goLiveAt: Date | null;
   updatedAt: Date | null;
 };
 
@@ -155,12 +157,13 @@ export async function listBulletins(): Promise<BulletinListEntry[]> {
       eventCount: published ? events.filter((e) => e.b === b.id).length : (d?.events.filter((e) => e.include).length ?? 0),
       publishedAt: b.publishedAt,
       publishedBy: b.publishedBy,
+      goLiveAt: b.goLiveAt,
       updatedAt: b.updatedAt,
     };
   });
   const next = missingPeriod(today(), rows);
   if (!rows.some((b) => b.periodStart === next.start)) {
-    out.push({ id: null, periodStart: next.start, periodEnd: next.end, title: next.title, status: "missing", itemCount: 0, flagCount: 0, noticeCount: 0, eventCount: 0, publishedAt: null, publishedBy: null, updatedAt: null });
+    out.push({ id: null, periodStart: next.start, periodEnd: next.end, title: next.title, status: "missing", itemCount: 0, flagCount: 0, noticeCount: 0, eventCount: 0, publishedAt: null, publishedBy: null, goLiveAt: null, updatedAt: null });
     out.sort((a, b) => b.periodStart.localeCompare(a.periodStart));
   }
   return out;

@@ -1,4 +1,6 @@
 import { ContentList } from "@/components/admin/vsebina/ContentList";
+import { SiteSwitches } from "@/components/admin/vsebina/SiteSwitches";
+import { getBirmaThisYear } from "@/lib/sacraments/birma";
 import { needsApproval } from "@/lib/admin/sections";
 import type { ContentType } from "@/lib/content/fields";
 import { FormPage } from "../form-page";
@@ -21,7 +23,11 @@ const LEDE: Partial<Record<ContentType, string>> = {
 export default async function ContentTypePage({ params }: { params: Promise<{ type: string }> }) {
   const { type } = await params;
   const { def, actor } = await requireType(type);
-  if (def.singleton) return <FormPage def={def} id={def.type} singleton approval={needsApproval(actor)} isOwner={actor.isOwner} />;
+  if (def.singleton) {
+    // Nastavitve: "Birma letos" (US-009) is saved on its own, through settings.birma.
+    const extra = def.type === "settings" ? <SiteSwitches key="site-switches" birma={await getBirmaThisYear()} /> : undefined;
+    return <FormPage def={def} id={def.type} singleton approval={needsApproval(actor)} isOwner={actor.isOwner} extra={extra} />;
+  }
   const rows = await listDocs(def);
   return <ContentList type={def.type} rows={rows} lede={LEDE[def.type] ?? ""} />;
 }

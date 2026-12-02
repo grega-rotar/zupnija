@@ -16,7 +16,7 @@ import { defineAction } from "@/lib/admin/engine";
 import { UserError } from "@/lib/admin/errors";
 import { now } from "@/lib/clock";
 import { formatDate } from "@/lib/dates";
-import { mailParish } from "@/lib/forms/parish";
+import { notifyParish } from "@/lib/forms/parish";
 import { fields, submitPublicForm, type FormResult } from "@/lib/forms/public";
 import type { IntentionKind } from "./format";
 
@@ -46,6 +46,9 @@ export const intentionRequestSchema = z.object({
   note: fields.optional(1000),
 });
 
+/** US-014: the answer for a church that takes no intentions. */
+export const NO_INTENTIONS = "Za to cerkev mašnih namenov ne sprejemamo.";
+
 export const INTENTION_THANKS = "Hvala, prošnja je oddana. Župnik vas bo poklical ali vam pisal.";
 
 export async function submitIntentionRequest(data: FormData | Record<string, unknown>, opts: { ip?: string; dbx?: Db } = {}): Promise<FormResult> {
@@ -61,13 +64,15 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
       const church = p.church
         ? (await dbx.select().from(schema.churches).where(eq(schema.churches.slug, p.church)))[0] ?? null
         : null;
+      // US-014: a church that takes no intentions (sv. Tomaž) is not offered; a forged request stores nothing.
+      if (church && !church.acceptsIntentions) return { ok: false, message: NO_INTENTIONS, fieldErrors: { church: NO_INTENTIONS }, status: 422 };
       const weekday = p.weekday ? WEEKDAY_NAME[p.weekday] : undefined;
       const elsewhere = p.elsewhere ? (p.elsewhere === "da" ? "da" : "ne") : undefined;
       // The editor reads these in the request's note; no own columns.
       const note = [weekday ? `Dan v tednu: ${weekday}` : null, elsewhere ? `Lahko tudi v drugi cerkvi v Sloveniji: ${elsewhere}` : null, p.note]
         .filter(Boolean)
         .join("\n");
-      await dbx.insert(r).values({
+      const [saved] = await dbx.insert(r).values({
         name: p.name,
         contact: p.contact,
         text: p.text,
@@ -75,8 +80,9 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
         churchSlug: church?.slug ?? null,
         note: note || null,
         createdAt: now(),
-      });
-      await mailParish(
+      }).returning({ id: r.id });
+      await notifyParish(
+        "namen",
         `Prošnja za mašni namen: ${p.text}`,
         [
           ["Namen", p.text],
@@ -87,7 +93,12 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
           ["Ime", p.name],
           ["Kontakt", p.contact],
         ],
-        [p.note, "Prošnjo vpišete kot namen v urejevalniku: Maše in nameni → Prošnje."].filter(Boolean).join("\n\n"),
+        {
+          body: [p.note, "Prošnjo vpišete kot namen v urejevalniku: Maše in nameni → Prošnje."].filter(Boolean).join("\n\n"),
+          replyTo: p.contact.includes("@") ? p.contact : undefined,
+          ref: `intention_request:${saved.id}`,
+        },
+        dbx,
       );
       return { ok: true, message: INTENTION_THANKS };
     },

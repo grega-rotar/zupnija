@@ -13,6 +13,7 @@ import { PersonCard } from "@/components/sections/PageSections";
 import { GroupIcon } from "@/components/groups/GroupIcon";
 import { PrayerRequestForm } from "@/components/groups/PrayerRequestForm";
 import { Container, JsonLdScript, MetaRow, PageHeader, Section, SectionHeading, TextLink } from "@/components/ui/primitives";
+import { SignupForm } from "@/components/forms/SignupForm";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -59,7 +60,32 @@ export default async function GroupPage({ params }: Props) {
             ) : (
               <GroupIcon icon={group.icon} size={96} className="mb-8" />
             )}
-            <RichText value={group.description} size="lg" />
+            {/* US-012: until the parish sends a group's text, only its summary (never sample text). */}
+            {group.description?.length ? <RichText value={group.description} size="lg" /> : group.summary ? <p className="text-lede text-ink-2">{group.summary}</p> : null}
+            {group.members.length ? (
+              <section aria-labelledby="clani" className="mt-12">
+                <h2 id="clani" className="mb-5 text-h3">
+                  Člani
+                </h2>
+                <ul className="grid gap-5 sm:grid-cols-2">
+                  {group.members.map((m) => (
+                    <li key={m._key}>
+                      <PersonCard person={m.person} groupRole={m.role} card />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {group.signupOpen ? (
+              <section aria-labelledby="prijava" className="mt-12 rounded-lg bg-surface p-6 shadow-soft sm:p-8">
+                <h2 id="prijava" className="text-h3">
+                  Prijava v skupino
+                </h2>
+                <div className="mt-6">
+                  <SignupForm target={{ groupSlug: slug }} />
+                </div>
+              </section>
+            ) : null}
             {group.prayerRequests ? (
               <section aria-labelledby="prosnja-za-molitev" className="mt-12 rounded-lg bg-surface p-6 shadow-soft sm:p-8">
                 <h2 id="prosnja-za-molitev" className="text-h3">

@@ -228,3 +228,41 @@ Urejanje lahko povežete s Claudom (ali drugim pomočnikom, ki podpira »konekto
 - Vse spremembe so v **Zgodovini** z vašim imenom. Napišete lahko *»razveljavi zadnjo spremembo«*.
 - Povezavo prekinete tako, da konektor v Claudu odstranite. Ko župnik sodelavcu odvzame dostop, preneha delovati tudi njegova povezava.
 - Oznanil (fotografije ali PDF) prek pomočnika še ne morete naložiti; to naredite v urejanju.
+
+**Kaj še lahko naročite pomočniku (od decembra 2026):**
+
+| Napišete na primer | Pomočnik naredi (dejanje) |
+|---|---|
+| »Letos imamo birmo.« / »Birme letos ni.« | vklopi ali izklopi *Birma letos* (`settings.birma`) |
+| »Januarska oznanila objavi takoj.« | objavi oznanila zdaj, ne na zadnjo nedeljo (`bulletin.setGoLive`) |
+| »Pri Oratoriju 2027 odpri prijave do 30. junija.« | prijave na dogodek (`event.signup`) |
+| »Odpri prijave za otroški pevski zbor.« | prijave v skupino (`group.signup`) |
+| »ŽPS je svet.« / »Ministranti so skupina za otroke.« | vrsta skupine (`group.category`) |
+| »Pri Mariji Kos skrij e-pošto.« | kaj je pri osebi javno (`person.visibility`) |
+| »Za cerkev sv. Tomaža ne sprejemamo namenov.« | cerkev sprejema ali ne sprejema mašnih namenov (`church.acceptsIntentions`) |
+| »9. razred ima verouk v pevski sobi.« | prostor ali ura skupine verouka (`catechesisGroup.update`) |
+| »Dodaj PDF letnega koledarja.« | PDF k pastoralnemu letu (`calendar.setPdf`; PDF najprej naložite v urejanju) |
+
+Pomočnik ve tudi, da se župnija imenuje samo **Župnija Pirniče**, da gredo mesečna oznanila na splet na zadnjo nedeljo v mesecu ob 6.00 in da pri sv. Tomažu ni mašnih namenov.
+
+---
+
+## 15. Novosti po sestanku z župnijo (december 2026)
+
+Vse spodaj urejate v urejanju (`admin.zupnija-pirnice.si`); vsaka sprememba je v **Zgodovini** in jo lahko razveljavite.
+
+- **Ime.** Stran župnijo imenuje samo *Župnija Pirniče*. Ime je v **Spletna stran → Nastavitve**.
+- **Oznanila za naslednji mesec** naložite in objavite, kadar želite. Na spletno stran in naročnikom po e-pošti gredo **zadnjo nedeljo v mesecu ob 6.00** (januar 2027: nedelja, 27. 12. 2026). V seznamu oznanil piše npr. *Objava: ned. 27. 12. 2026 ob 6.00*; gumb **Objavi takoj** jih objavi takoj. Tedenska oznanila gredo na splet ob objavi, kot doslej.
+- **Svetnik in misel dneva** se na domači strani in na strani Berila prikažeta sama (vir: hozana.si). Če ju hozana za neki dan nima, ju ni.
+- **Maše:** pri vsaki maši do nedelje je napisana cerkev.
+- **Darovi:** na strani Daruj darovalec vpiše samo ime (ni obvezno) in znesek; naslova ne vpisuje.
+- **E-novice:** obiskovalci izberejo *Mesečna oznanila* in/ali *Tedenska obvestila (vsako nedeljo)*. Tedensko sporočilo gre samo vsako nedeljo ob 12.00, z mašami, nameni in dogodki prihodnjega tedna. Številke vidite v **Ljudje → Naročniki**. Povezava v vsakem sporočilu naročniku omogoči, da odjavi eno ali obe.
+- **Verouk:** vpis je samo prek spleta (*Vpis v verouk*). Natisnjenih prijavnic stran ne kaže več. Prostor ali uro skupine spremenite v **Verouk → Uredi** (9. razred: *Pevska soba v župnišču*).
+- **Birma:** v **Spletna stran → Nastavitve** je stikalo **Birma letos**. Ko je izklopljeno, birme na strani ni (zavihek, dogodki, iskanje, skupina verouka); vsebina ostane v urejanju.
+- **Letni koledar** (`/koledar`): vsi dogodki pastoralnega leta (september–avgust) po mesecih. Dogodku v **Dogodki** izberete *Koledar: Adventni* ali *Oratorijski*, da je v tem koledarju. PDF natisnjenega koledarja naložite v kartici **Letni koledar** na vrhu strani Dogodki.
+- **O župniji** ima besedilo s stare strani; uredite ga v **Spletna stran → Strani → O župniji**.
+- **Skupine:** pri vsaki skupini izberete **Vrsto skupine** (*Za otroke, Mladi, Odrasli, Sveti in odbori, Drugo*). Skupine za otroke in sveti so na strani O župniji. Pri svetu dodate **Člane** z vlogo (npr. *predsednik*). Skupina brez besedila pokaže samo kratek opis.
+- **Osebe:** pri vsaki osebi so tri stikala **Javno: slika / e-pošta / telefon**. Kar ni vklopljeno, ni nikjer na spletni strani. Ime in vloga sta vedno vidna.
+- **Cerkev sv. Tomaža** ne sprejema mašnih namenov: v obrazcu za prošnjo je ni, uvoz iz Koledar.xlsx jih preskoči z opozorilom, na strani pa tam ni nikoli nobenega namena.
+- **Sporočila** (v meniju pri vašem imenu): vse, kar ljudje pošljejo prek obrazcev (kontakt, prošnje za namene, vpis k verouku, prijave na e-novice, na dogodke in v skupine). Vse gre tudi na e-pošto *Prejemnik sporočil s spletnega obrazca* v Nastavitvah. Če ta naslov ni nastavljen, se sporočila shranijo samo tukaj in urejanje opozori: *Nastavite prejemnika sporočil*.
+- **Prijave na dogodke in v skupine:** v dogodku vklopite **Spletne prijave** (po želji z rokom), v skupini **Spletne prijave**. Na strani se pokaže obrazec; prijave vidite pri dogodku in v Sporočilih.

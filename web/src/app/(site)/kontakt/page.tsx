@@ -14,6 +14,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { Container, Section, TextLink } from "@/components/ui/primitives";
 import { BankDetails } from "@/components/giving/BankDetails";
 import { getGiving } from "@/lib/giving/donations";
+import { parishName } from "@/lib/site/name";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -46,7 +47,7 @@ export default async function ContactPage() {
               <h2 className="text-h3">Kontaktni podatki</h2>
               <ul className="mt-5 space-y-5">
                 {addressLine ? (
-                  <Row icon="pin" label={settings?.name ?? "Župnišče"}>
+                  <Row icon="pin" label={parishName(settings?.name)}>
                     {mapsHref ? (
                       <a href={mapsHref} target="_blank" rel="noopener noreferrer" className="hover:underline">
                         {addressLine}

@@ -4,10 +4,12 @@
  * the same engine actions as the screens.
  */
 import { createHash, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, schema } from "@/db";
 import "@/lib/admin/registry";
 import { listActions } from "@/lib/admin/engine";
@@ -15,6 +17,9 @@ import type { Actor } from "@/lib/admin/sections";
 import { adminOrigin, auth, hashToken, mcpResource, oauthReturnPath, verifyMagicLink } from "@/lib/auth";
 import { clearDevOutbox, devOutbox } from "@/lib/mail";
 import { makeUser, resetDb } from "@/test/db";
+import { setNow } from "@/lib/clock";
+import { resetHozanaMemory } from "@/lib/liturgy/hozana";
+import hozana from "@/lib/liturgy/__fixtures__/osnovni_podatki.json";
 import { ACTION_DESCRIPTIONS, actionsFor } from "./actions";
 import { actorFromToken, protectedResourceMetadata } from "./auth";
 import { disconnect, listConnections } from "./connections";
@@ -353,5 +358,116 @@ describe("tools", () => {
     const ana = await makeUser("ana", { sections: ["verouk"] });
     const denied = await (await connect(ana)).callTool({ name: "get_content", arguments: { id: "a1" } });
     expect(denied.isError).toBe(true);
+  });
+});
+
+// ── US-017: everything the December 2026 meeting added ──────────────────────
+describe("the meeting's changes over MCP (US-017)", () => {
+  const NEW_ACTIONS = ["settings.birma", "calendar.setPdf", "bulletin.setGoLive", "event.signup", "group.signup", "group.category", "person.visibility", "church.acceptsIntentions", "catechesisGroup.update"];
+  const PDF = `file-${"d".repeat(40)}-pdf`;
+
+  beforeEach(async () => {
+    setNow("2026-12-02T10:00:00+01:00");
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(hozana), { status: 200 }));
+    resetHozanaMemory();
+  });
+  afterEach(() => {
+    setNow(process.env.TEST_NOW!);
+    vi.unstubAllGlobals();
+  });
+
+  it("each new action has a description and comes in list_actions with a JSON Schema", async () => {
+    for (const n of NEW_ACTIONS) expect(ACTION_DESCRIPTIONS[n], n).toBeTruthy();
+    const blaz = await makeUser("blaz", { isOwner: true });
+    const list = json(await (await connect(blaz)).callTool({ name: "list_actions", arguments: {} })) as { name: string; payloadSchema: { type: string; properties: object } }[];
+    for (const n of NEW_ACTIONS) {
+      const a = list.find((x) => x.name === n);
+      expect(a, n).toBeDefined();
+      expect(a!.payloadSchema.type).toBe("object");
+      expect(Object.keys(a!.payloadSchema.properties).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("get_overview: birma, the next bulletin's go-live, subscribers, open signups, the pastoral year and its PDF, today's saint and thought", async () => {
+    const blaz = await makeUser("blaz", { isOwner: true });
+    const at = new Date("2026-11-01T10:00:00Z");
+    await db.insert(schema.bulletins).values({ periodStart: "2027-01-01", periodEnd: "2027-01-31", title: "Januar 2027", status: "published", publishedAt: at, goLiveAt: new Date("2026-12-27T06:00:00+01:00") });
+    const sub = (email: string, m: boolean, w: boolean) => ({ email, token: `t-${email}`, status: "active" as const, consentAt: at, wantsMonthly: m, wantsWeekly: w });
+    await db.insert(schema.newsletterSubscribers).values([sub("a@x.si", true, false), sub("b@x.si", true, false), sub("c@x.si", true, false), sub("d@x.si", false, true), sub("e@x.si", false, true), sub("f@x.si", true, true)]);
+    const [ev] = await db.insert(schema.events).values({ title: "Oratorij 2027", date: "2027-07-05", time: "08:00", place: "Župnišče", season: "oratorij", signupOpen: true, signupDeadline: "2027-06-30" }).returning();
+    await db.insert(schema.signups).values({ eventId: ev.id, name: "Ana Novak", email: "ana@example.com", people: 2, consentAt: at });
+    await db.insert(schema.media).values({ id: PDF, kind: "file", path: "m/k.pdf", mime: "application/pdf", size: 1, sha256: "0" });
+    await db.insert(schema.appSettings).values({ key: "calendar.pdf.2026-27", value: PDF });
+    await db.insert(schema.churches).values({ slug: "sv-tomaz", name: "Cerkev sv. Tomaža", shortName: "Sv. Tomaž", acceptsIntentions: false });
+
+    const o = json(await (await connect(blaz)).callTool({ name: "get_overview", arguments: {} }));
+    expect(o.meeting).toMatchObject({
+      birmaThisYear: false,
+      nextBulletin: { title: "Januar 2027", goLiveAt: new Date("2026-12-27T06:00:00+01:00").toISOString() },
+      subscribers: { monthly: 3, weekly: 2, both: 1 },
+      signups: { events: [{ id: ev.id, title: "Oratorij 2027", deadline: "2027-06-30", signups: 1 }], groups: [] },
+      koledar: { year: "2026/27", key: "2026-27", pdf: { fileId: PDF } },
+      churches: [{ slug: "sv-tomaz", acceptsIntentions: false }],
+    });
+    // The hozana fixture has no 2 December: no day, so null (never an error).
+    expect(o.meeting.liturgy).toBeNull();
+    setNow("2026-10-28T10:00:00+01:00");
+    const feast = json(await (await connect(blaz)).callTool({ name: "get_overview", arguments: {} }));
+    expect(feast.meeting.liturgy).toMatchObject({ saint: "Sv. Simon in Juda Tadej, apostola", thought: expect.stringMatching(/^»Poklical je k sebi/) });
+    setNow("2026-12-02T10:00:00+01:00");
+    expect(o.data.events.find((e: { id: number }) => e.id === ev.id)).toMatchObject({ season: "oratorij", signupOpen: true, signupDeadline: "2027-06-30" });
+    expect(o.data.bulletins.find((b: { title: string }) => b.title === "Januar 2027").goLiveAt).toBe(new Date("2026-12-27T06:00:00+01:00").toISOString());
+  });
+
+  it("settings.birma by the owner flips it, in history, and undo_last reverts it; a helper's goes to list_pending", async () => {
+    const blaz = await makeUser("blaz", { isOwner: true });
+    const owner = await connect(blaz);
+    const r = json(await owner.callTool({ name: "perform_action", arguments: { name: "settings.birma", payload: { on: true } } }));
+    expect(r).toMatchObject({ ok: true, status: "applied" });
+    expect(json(await owner.callTool({ name: "get_overview", arguments: {} })).meeting.birmaThisYear).toBe(true);
+    const [h] = await db.select().from(schema.history).where(eq(schema.history.action, "settings.birma"));
+    expect(h.label).toBe("Birma letos: vključeno");
+    expect(json(await owner.callTool({ name: "undo_last", arguments: {} })).undone).toBe("Birma letos: vključeno");
+    expect(json(await owner.callTool({ name: "get_overview", arguments: {} })).meeting.birmaThisYear).toBe(false);
+
+    const marta = await makeUser("marta", { sections: ["zupnija"], requiresApproval: true });
+    expect(json(await (await connect(marta)).callTool({ name: "perform_action", arguments: { name: "settings.birma", payload: { on: true } } }))).toMatchObject({ ok: true, status: "pending" });
+    const pending = json(await owner.callTool({ name: "list_pending", arguments: {} }));
+    expect(pending.map((p: { action: string }) => p.action)).toContain("settings.birma");
+  });
+
+  it("list_content and get_content return the new fields: group category, person show*, church acceptsIntentions", async () => {
+    const blaz = await makeUser("blaz", { isOwner: true });
+    await db.insert(schema.churches).values({ slug: "sv-tomaz", name: "Cerkev sv. Tomaža", shortName: "Sv. Tomaž", acceptsIntentions: false });
+    await db.insert(schema.content).values([
+      { id: "g1", type: "parishGroup", slug: "zps", data: { _id: "g1", _type: "parishGroup", title: "ŽPS", category: "sveti" } },
+      { id: "g2", type: "parishGroup", slug: "x", data: { _id: "g2", _type: "parishGroup", title: "Krasilci" } },
+      { id: "p1", type: "person", slug: "m", data: { _id: "p1", _type: "person", name: "Marija Kos", email: "marija@example.com", showEmail: false, showPhone: true } },
+      { id: "c1", type: "church", slug: "sv-tomaz", data: { _id: "c1", _type: "church", name: "Cerkev sv. Tomaža", slug: { current: "sv-tomaz" } } },
+    ]);
+    const owner = await connect(blaz);
+    const groups = json(await owner.callTool({ name: "list_content", arguments: { type: "parishGroup" } }));
+    expect(groups).toEqual(expect.arrayContaining([expect.objectContaining({ id: "g1", category: "sveti" }), expect.objectContaining({ id: "g2", category: "drugo", signupOpen: false })]));
+    expect(json(await owner.callTool({ name: "get_content", arguments: { id: "p1" } })).data).toMatchObject({ showPhoto: false, showEmail: false, showPhone: true });
+    expect(json(await owner.callTool({ name: "get_content", arguments: { id: "c1" } })).data.acceptsIntentions).toBe(false);
+    expect(json(await owner.callTool({ name: "list_content", arguments: { type: "person" } }))[0]).toMatchObject({ showEmail: false });
+  });
+
+  it("docs/TECHNICAL.md (AI connector) and NAVODILA-ZA-UREJANJE.md describe every new action", () => {
+    const docs = (f: string) => readFileSync(path.resolve(__dirname, "../../../../docs", f), "utf8");
+    const tech = docs("TECHNICAL.md").split("### AI connector (MCP)")[1].split("### Environment variables")[0];
+    const guide = docs("NAVODILA-ZA-UREJANJE.md");
+    for (const n of NEW_ACTIONS) {
+      expect(tech, n).toContain(`\`${n}\``);
+      expect(guide, n).toContain(`\`${n}\``);
+    }
+  });
+
+  it("the server instructions state the name rule, the last-Sunday rule and sv. Tomaž", async () => {
+    const blaz = await makeUser("blaz", { isOwner: true });
+    const i = (await connect(blaz)).getInstructions() ?? "";
+    expect(i).toContain("»Župnija Pirniče« only");
+    expect(i).toContain("last Sunday of the month before");
+    expect(i).toContain("sv. Tomaža");
   });
 });

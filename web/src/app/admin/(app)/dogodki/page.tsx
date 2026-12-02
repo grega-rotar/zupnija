@@ -1,4 +1,8 @@
 import { EventList } from "@/components/admin/dogodki/EventList";
+import { KoledarPdf } from "@/components/admin/dogodki/KoledarPdf";
+import { calendarPdfId } from "@/lib/koledar/actions";
+import { pastoralYear } from "@/lib/koledar/pastoral-year";
+import { eventSignups } from "@/lib/forms/signup";
 import { EventPanel, type EventPanelProps } from "@/components/admin/dogodki/EventPanel";
 import Link from "next/link";
 import { Icon } from "@/components/admin/Icon";
@@ -21,6 +25,7 @@ const draftOf = (e: EventItem) => ({
   place: e.place,
   description: e.description,
   onFrontPage: e.onFrontPage,
+  season: e.season,
 });
 const pendingOf = (e: EventItem) => (e.pending ? { changeRequestId: e.pending.changeRequestId, byName: e.pending.byName } : null);
 
@@ -30,7 +35,7 @@ async function panelFor(param: string | undefined, title: string | undefined, ev
   if (param === "nov") {
     // The prototype's default: Sunday of next week.
     const date = addDays(weekStart(today()), 13);
-    return { ...who, pending: null, draft: { id: null, title: title?.trim() ?? "", date, time: "", place: PLACES[0], description: "", onFrontPage: false } };
+    return { ...who, pending: null, draft: { id: null, title: title?.trim() ?? "", date, time: "", place: PLACES[0], description: "", onFrontPage: false, season: null } };
   }
   if (param && /^cr\d+$/.test(param)) {
     const e = events.find((x) => x.key === param);
@@ -40,7 +45,8 @@ async function panelFor(param: string | undefined, title: string | undefined, ev
     const e = await getEvent(Number(param));
     if (!e) return null;
     const shown = e.proposed ?? e;
-    return { ...who, draft: draftOf(shown), pending: pendingOf(shown) };
+    const list = (await eventSignups(e.id!)).map((r) => ({ id: r.id, name: r.name, email: r.email, phone: r.phone, people: r.people, message: r.message }));
+    return { ...who, draft: draftOf(shown), pending: pendingOf(shown), signups: { open: e.signup.open, deadline: e.signup.deadline, list } };
   }
   return null;
 }
@@ -51,6 +57,8 @@ export default async function DogodkiPage({ searchParams }: { searchParams: Prom
   const events = await listEvents();
   const param = one(sp.dogodek);
   const panel = await panelFor(param, one(sp.naslov), events, actor);
+  const year = pastoralYear(today());
+  const pdf = await calendarPdfId(year.key);
 
   return (
     <div className="page enter">
@@ -64,6 +72,7 @@ export default async function DogodkiPage({ searchParams }: { searchParams: Prom
           </Link>
         }
       />
+      <KoledarPdf year={year.key} label={year.label} fileId={pdf} />
       <EventList months={groupByMonth(events)} me={actor.id} />
       {panel ? <EventPanel key={param} {...panel} /> : null}
     </div>

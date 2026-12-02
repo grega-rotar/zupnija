@@ -10,7 +10,7 @@ import type { Actor } from "@/lib/admin/sections";
 import "@/lib/bulletin/actions";
 import { CONFIRM_SUBJECT, confirmMail } from "./content";
 import { submitSubscribe } from "./form";
-import { confirm, deleteUnconfirmed, newsletterStats, subscribe, THANK_YOU, unsubscribe } from "./service";
+import { confirm, deleteUnconfirmed, newsletterStats, setLists, subscribe, THANK_YOU, unsubscribe } from "./service";
 
 const s = schema.newsletterSubscribers;
 const sub = async (email: string) => (await db.select().from(s).where(eq(s.email, email)))[0];
@@ -235,7 +235,8 @@ describe("publishing queues the newsletter [db]", () => {
       }
       expect(m.text).toContain("Torek, 6. oktober ob 19.15, župnišče");
       expect(m.headers).toEqual({
-        "List-Unsubscribe": `<http://localhost:3000/obvestila/odjava?token=${token}>`,
+        // One-click turns off the monthly list only (US-006).
+        "List-Unsubscribe": `<http://localhost:3000/obvestila/odjava?token=${token}&seznam=mesecna>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       });
     }
@@ -317,7 +318,7 @@ describe("the subscribe form [db]", () => {
   });
 
   it("a valid address: the thank-you text, a pending row and one mail", async () => {
-    const r = await submitSubscribe(form({ email: "vas@primer.si", website: "" }), "1.2.3.4");
+    const r = await submitSubscribe(form({ email: "vas@primer.si", monthly: "on", website: "" }), "1.2.3.4");
     expect(r).toEqual({ ok: true, message: THANKS });
     expect(await sub("vas@primer.si")).toMatchObject({ status: "pending" });
     expect(devOutbox()).toHaveLength(1);
@@ -325,9 +326,9 @@ describe("the subscribe form [db]", () => {
 
   it("the same answer for a new, a pending (throttled) and an active address; only the new one is mailed", async () => {
     await db.insert(s).values({ email: "aktiven@primer.si", token: "t", status: "active", consentAt: new Date() });
-    const fresh = await submitSubscribe(form({ email: "nov@primer.si" }), "1.2.3.4");
-    const again = await submitSubscribe(form({ email: "nov@primer.si" }), "1.2.3.5");
-    const active = await submitSubscribe(form({ email: "aktiven@primer.si" }), "1.2.3.6");
+    const fresh = await submitSubscribe(form({ email: "nov@primer.si", monthly: "on" }), "1.2.3.4");
+    const again = await submitSubscribe(form({ email: "nov@primer.si", monthly: "on" }), "1.2.3.5");
+    const active = await submitSubscribe(form({ email: "aktiven@primer.si", monthly: "on" }), "1.2.3.6");
     expect(fresh).toEqual({ ok: true, message: THANKS });
     expect(again).toEqual(fresh);
     expect(active).toEqual(fresh);
@@ -335,14 +336,14 @@ describe("the subscribe form [db]", () => {
   });
 
   it("abc → the field error and no row", async () => {
-    const r = await submitSubscribe(form({ email: "abc" }), "1.2.3.4");
+    const r = await submitSubscribe(form({ email: "abc", monthly: "on" }), "1.2.3.4");
     expect(r).toMatchObject({ ok: false, message: "Vpišite veljaven e-poštni naslov.", fieldErrors: { email: "Vpišite veljaven e-poštni naslov." } });
     expect(await db.select().from(s)).toHaveLength(0);
     expect(devOutbox()).toHaveLength(0);
   });
 
   it("the honeypot filled → the thank-you text, no row, no mail", async () => {
-    const r = await submitSubscribe(form({ email: "vas@primer.si", website: "http://spam.example" }), "1.2.3.4");
+    const r = await submitSubscribe(form({ email: "vas@primer.si", monthly: "on", website: "http://spam.example" }), "1.2.3.4");
     expect(r).toEqual({ ok: true, message: THANKS });
     expect(await db.select().from(s)).toHaveLength(0);
     expect(devOutbox()).toHaveLength(0);
@@ -351,17 +352,130 @@ describe("the subscribe form [db]", () => {
   it("the 6th signup from one IP within an hour is refused and stores nothing; after the hour it goes through", async () => {
     for (let i = 1; i <= 5; i++) {
       later(i * 10);
-      expect((await submitSubscribe(form({ email: `n${i}@primer.si` }), "9.9.9.9")).ok).toBe(true);
+      expect((await submitSubscribe(form({ email: `n${i}@primer.si`, monthly: "on" }), "9.9.9.9")).ok).toBe(true);
     }
     later(59);
-    const r = await submitSubscribe(form({ email: "n6@primer.si" }), "9.9.9.9");
+    const r = await submitSubscribe(form({ email: "n6@primer.si", monthly: "on" }), "9.9.9.9");
     expect(r).toMatchObject({ ok: false, message: "Preveč poskusov. Poskusite čez nekaj minut.", status: 429 });
     expect(await sub("n6@primer.si")).toBeUndefined();
     expect(await db.select().from(s)).toHaveLength(5);
     // Another IP is not affected.
-    expect((await submitSubscribe(form({ email: "n6@primer.si" }), "8.8.8.8")).ok).toBe(true);
+    expect((await submitSubscribe(form({ email: "n6@primer.si", monthly: "on" }), "8.8.8.8")).ok).toBe(true);
     // An hour after the first, one slot is free again.
     later(71);
-    expect((await submitSubscribe(form({ email: "n7@primer.si" }), "9.9.9.9")).ok).toBe(true);
+    expect((await submitSubscribe(form({ email: "n7@primer.si", monthly: "on" }), "9.9.9.9")).ok).toBe(true);
+  });
+});
+
+// ── US-006: monthly and/or weekly ─────────────────────────────────────────────
+describe("monthly and weekly lists (US-006) [db]", () => {
+  /** PRD §10: 3 monthly only, 2 weekly only, 1 both (all active), 1 pending. */
+  async function seedLists() {
+    const at = new Date("2026-10-20T10:00:00Z");
+    const row = (email: string, m: boolean, w: boolean, status: "active" | "pending" = "active") => ({
+      email,
+      token: `tok-${email}`,
+      status,
+      consentAt: at,
+      confirmedAt: status === "active" ? at : null,
+      wantsMonthly: m,
+      wantsWeekly: w,
+    });
+    await db.insert(s).values([
+      row("m1@primer.si", true, false),
+      row("m2@primer.si", true, false),
+      row("m3@primer.si", true, false),
+      row("w1@primer.si", false, true),
+      row("w2@primer.si", false, true),
+      row("mw@primer.si", true, true),
+      row("pending@primer.si", true, true, "pending"),
+    ]);
+  }
+
+  it("an address from before the choice is monthly only (the column defaults)", async () => {
+    await db.insert(s).values({ email: "star@primer.si", token: "t", status: "active", consentAt: new Date() });
+    expect(await sub("star@primer.si")).toMatchObject({ wantsMonthly: true, wantsWeekly: false });
+  });
+
+  it("no box ticked: »Izberite vsaj eno obvestilo.« and no row", async () => {
+    const r = await submitSubscribe(form({ email: "ana@example.com" }), "1.2.3.4");
+    expect(r).toMatchObject({ ok: false, message: "Izberite vsaj eno obvestilo.", fieldErrors: { lists: "Izberite vsaj eno obvestilo." } });
+    expect(await db.select().from(s)).toHaveLength(0);
+    expect(devOutbox()).toHaveLength(0);
+  });
+
+  it("weekly only: a pending row monthly=false, weekly=true; the confirmation names »tedenska obvestila«", async () => {
+    const r = await submitSubscribe(form({ email: "ana@example.com", weekly: "on" }), "1.2.3.4");
+    expect(r).toEqual({ ok: true, message: THANKS });
+    expect(await sub("ana@example.com")).toMatchObject({ status: "pending", wantsMonthly: false, wantsWeekly: true });
+    expect(devOutbox()[0].text).toContain("tedenska obvestila (vsako nedeljo)");
+    expect(devOutbox()[0].text).not.toContain("mesečn");
+  });
+
+  it("both ticked: both stored, the mail names both", async () => {
+    await submitSubscribe(form({ email: "ana@example.com", monthly: "on", weekly: "on" }), "1.2.3.4");
+    expect(await sub("ana@example.com")).toMatchObject({ wantsMonthly: true, wantsWeekly: true });
+    expect(devOutbox()[0].text).toContain("mesečna oznanila in tedenska obvestila (vsako nedeljo)");
+  });
+
+  it("a bulletin goes only to active monthly subscribers: 4 of 6", async () => {
+    await seedLists();
+    const id = await seedBulletin();
+    await publishBulletin(owner, { bulletinId: id, resolutions: {} });
+    const to = (await queued()).map((m) => m.to).sort();
+    expect(to).toEqual(["m1@primer.si", "m2@primer.si", "m3@primer.si", "mw@primer.si"]);
+    // The one-click header turns off the monthly list only.
+    expect((await queued())[0].headers).toMatchObject({ "List-Unsubscribe": expect.stringMatching(/odjava\?token=tok-m1%40primer\.si&seznam=mesecna>$/) });
+  });
+
+  it("the counts per choice", async () => {
+    await seedLists();
+    expect((await newsletterStats()).lists).toEqual({ monthly: 3, weekly: 2, both: 1 });
+  });
+
+  it("the settings page: turn off either list, or both (= unsubscribed)", async () => {
+    await seedLists();
+    expect(await setLists("tok-mw@primer.si", { monthly: false, weekly: true })).toBe("done");
+    expect(await sub("mw@primer.si")).toMatchObject({ status: "active", wantsMonthly: false, wantsWeekly: true });
+    expect(await setLists("tok-mw@primer.si", { monthly: false, weekly: false })).toBe("unsubscribed");
+    expect(await sub("mw@primer.si")).toMatchObject({ status: "unsubscribed" });
+    expect(await setLists("ni-tega", { monthly: true, weekly: false })).toBe("invalid");
+    // The one-click POST with ?seznam= turns off that list only; the last one unsubscribes.
+    expect(await unsubscribe("tok-w1@primer.si", "weekly")).toBe("done");
+    expect(await sub("w1@primer.si")).toMatchObject({ status: "unsubscribed" });
+    const { saveListsAction } = await import("./actions");
+    const fd = new FormData();
+    fd.set("token", "tok-m1@primer.si");
+    fd.set("weekly", "on");
+    expect(await saveListsAction(null, fd)).toEqual({ ok: true, message: "Shranjeno. Prejemali boste: tedenska obvestila (vsako nedeljo)." });
+    expect(await sub("m1@primer.si")).toMatchObject({ wantsMonthly: false, wantsWeekly: true });
+  });
+
+  it("round trip: subscribe weekly → confirm → the mail link opens the settings → weekly off = unsubscribed", async () => {
+    await submitSubscribe(form({ email: "ana@example.com", weekly: "on" }), "1.2.3.4");
+    expect(await confirm(mailedToken())).toBe("confirmed");
+    const { token } = await sub("ana@example.com");
+    const { GET } = await import("@/app/(site)/obvestila/odjava/route");
+    const res = await GET(new Request(`http://localhost/obvestila/odjava?token=${token}`));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/obvestila/nastavitve?token=${token}`);
+    expect((await sub("ana@example.com")).status).toBe("active");
+    const one = await GET(new Request(`http://localhost/obvestila/odjava?token=${token}&seznam=tedenska`));
+    expect(one.headers.get("location")).toBe(`/obvestila/nastavitve?token=${token}&izklopljeno=tedenska`);
+    expect(await sub("ana@example.com")).toMatchObject({ status: "unsubscribed" });
+  });
+
+  it("a queued mail of a list turned off is dropped by the sender", async () => {
+    await seedLists();
+    await db.insert(schema.outbox).values([
+      { kind: "newsletter", ref: "bulletin:1", to: "mw@primer.si", subject: "m", text: "m" },
+      { kind: "newsletter", ref: "weekly:2026-12-07", to: "mw@primer.si", subject: "w", text: "w" },
+    ]);
+    await setLists("tok-mw@primer.si", { monthly: true, weekly: false });
+    const rows = await queued();
+    expect(rows.map((r) => [r.ref, r.status])).toEqual([
+      ["bulletin:1", "queued"],
+      ["weekly:2026-12-07", "failed"],
+    ]);
   });
 });

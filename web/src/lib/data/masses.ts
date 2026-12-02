@@ -40,7 +40,7 @@ async function loadMassDays(from: IsoDate, to: IsoDate): Promise<MassDay[]> {
 
   const [rows, overrides, calendar] = await Promise.all([
     db
-      .select({ mass: m, church: { slug: c.slug, name: c.name, shortName: c.shortName } })
+      .select({ mass: m, church: { slug: c.slug, name: c.name, shortName: c.shortName }, accepts: c.acceptsIntentions })
       .from(m)
       .innerJoin(c, eq(c.id, m.churchId))
       .where(and(gte(m.date, from), lte(m.date, to)))
@@ -54,7 +54,8 @@ async function loadMassDays(from: IsoDate, to: IsoDate): Promise<MassDay[]> {
       .from(schema.calendarDays)
       .where(and(gte(schema.calendarDays.date, from), lte(schema.calendarDays.date, to))),
   ]);
-  const ids = rows.filter((r) => r.mass.status === "scheduled").map((r) => r.mass.id);
+  // US-014: no intention at a church that takes none (sv. Tomaž) is ever public; its Masses still show.
+  const ids = rows.filter((r) => r.mass.status === "scheduled" && r.accepts).map((r) => r.mass.id);
   const ints = ids.length ? await db.select().from(i).where(inArray(i.massId, ids)).orderBy(asc(i.position), asc(i.id)) : [];
 
   const masses = rows.map(({ mass, church }): Mass => ({

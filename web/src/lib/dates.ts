@@ -240,3 +240,13 @@ export function relativeDayLabel(date: IsoDate, base: IsoDate): string {
   if (date === addDays(base, 1)) return "Jutri";
   return capitalise(WEEKDAY_LABEL[weekdayOf(date)]);
 }
+
+const offsetFmt = new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, timeZoneName: "longOffset" });
+
+/** Ljubljana wall-clock date + "HH:MM" → the instant (DST-aware for the given day). */
+export function ljubljanaInstant(date: IsoDate, time: string): Date {
+  const guess = new Date(`${date}T${time.slice(0, 5)}:00Z`);
+  const name = offsetFmt.formatToParts(guess).find((p) => p.type === "timeZoneName")?.value ?? "GMT+01:00";
+  const offset = name === "GMT" ? "+00:00" : name.slice(3);
+  return new Date(`${date}T${time.slice(0, 5)}:00${offset}`);
+}

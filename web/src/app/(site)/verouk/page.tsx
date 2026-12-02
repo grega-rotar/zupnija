@@ -31,6 +31,10 @@ export default async function CatechesisPage() {
   return (
     <>
       <PageHero settings={settings} header="catechesisHeader" title={page?.title || "Verouk"}>
+        {/* US-008: enrolment is online only; this is the page's primary call to action. */}
+        <div className="mt-8 flex justify-center">
+          <Button href={routes.catechesisEnrol}>Vpis v verouk</Button>
+        </div>
         {page?.notice?.length ? (
           <Notice className="mx-auto mt-8 text-left">
             <RichText value={page.notice} />
@@ -130,8 +134,8 @@ export default async function CatechesisPage() {
                   <RichText value={page.enrollment} />
                 </section>
               ) : null}
-              <Button href="/verouk/vpis" className="mt-8">
-                Vpiši otroka na spletu
+              <Button href={routes.catechesisEnrol} className="mt-8">
+                Vpis v verouk
               </Button>
             </div>
             <aside className="space-y-5">

@@ -13,9 +13,12 @@
  *    page's groups are [], and the Mass schedule's times come from
  *    mass_schedule_entries (compared without entries: title, dates and note);
  *  - search and the sitemap only list content types (events come from Postgres);
+ *  - enrolment forms are not listed (US-008: Verouk enrolment is online only);
  *  - the sacrament pages are retired (ZUP-11): their documents aren't imported,
  *    /zakramenti reads the sacramentsPage document (src/lib/sacraments/page.test.ts).
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resetDb } from "@/test/db";
@@ -30,6 +33,8 @@ const results = groq as unknown as Record<string, unknown>;
 /** The GROQ result with our URLs, and with what moved to other tables taken out. */
 function normalise(v: unknown, key?: string): unknown {
   if (key === "relatedEvent") return null;
+  // US-013: showContact is replaced by showPhoto/showEmail/showPhone (mapped by migration 0018 below).
+  if (key === "showContact") return null;
   if (typeof v === "string") return v.replace("https://cdn.sanity.io/", "/media/");
   if (Array.isArray(v)) return v.map((x) => normalise(x));
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, normalise(x, k)]));
@@ -47,6 +52,8 @@ beforeAll(async () => {
     store: async (a: { size?: number }) => ({ sha256: "0".repeat(64), size: a.size ?? 0 }),
   });
   expect(r.inserted).toBe(imported + DEFAULT_DOCUMENTS.length);
+  // US-013: the visibility flags as production gets them.
+  await sql.unsafe(readFileSync(path.resolve(__dirname, "../../../drizzle/0018_person_visibility.sql"), "utf8"));
 });
 
 afterAll(async () => {
@@ -94,10 +101,17 @@ describe("content read layer = GROQ", () => {
     const [name, arg] = key.split(/:(.*)/);
     let expected = normalise(results[key]) as J | null;
     // Fields added in the editor (ZUP-13, ZUP-23, ZUP-25) are empty in the imported documents.
-    if (name === "getGroups") expected = (expected as unknown as J[]).map((g) => ({ ...g, icon: null, href: null, cardImage: null })) as never;
+    // US-012: every group has a category ("drugo" until set) and members ([]).
+    if (name === "getGroups") expected = (expected as unknown as J[]).map((g) => ({ ...g, icon: null, href: null, cardImage: null, category: "drugo" })) as never;
     if (name === "getGroup" && expected)
-      expected = { ...expected, events: [], icon: null, href: null, hideJoin: false, meetingsTitle: null, prayerRequests: false, prayerIntro: null };
-    if (name === "getCatechesis" && expected) expected = { ...expected, groups: [] };
+      expected = { ...expected, events: [], icon: null, href: null, hideJoin: false, meetingsTitle: null, prayerRequests: false, prayerIntro: null, category: "drugo", members: [], signupOpen: false };
+    // US-008: enrolment forms (prijavnica, vpisnica) are never listed; enrolment is online only.
+    const notForm = (d: J) => !/prijavnic|vpisnic/i.test(String(d.title));
+    if (name === "getCatechesis" && expected) {
+      const page = expected.page as J | null;
+      expected = { ...expected, groups: [], page: page ? { ...page, documents: (page.documents as J[]).filter(notForm) } : page };
+    }
+    if (name === "getDocuments") expected = (expected as unknown as J[]).filter(notForm) as never;
     // The times live in mass_schedule_entries (empty here); title and note come from the imported document.
     if (name === "getCurrentSchedules") expected = (expected as unknown as J[]).map((x) => ({ ...x, entries: [] })) as never;
     expect(await calls[name](arg)).toEqual(expected);
@@ -118,6 +132,9 @@ describe("content read layer = GROQ", () => {
 
   it("a second import changes nothing", async () => {
     const r = await importContent(sql, exportFixture as never, { store: async () => ({ sha256: "x", size: 0 }) });
-    expect(r).toMatchObject({ inserted: 0, updated: 0, unchanged: imported, media: 0 });
+    // The people migration 0018 changed count as edited and are kept as they are (US-013).
+    expect(r).toMatchObject({ inserted: 0, updated: 0, media: 0 });
+    expect(r.unchanged + r.kept.length).toBe(imported);
+    expect(r.kept.every((id: string) => id.startsWith("person"))).toBe(true);
   });
 });

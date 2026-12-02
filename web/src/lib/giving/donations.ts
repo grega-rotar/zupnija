@@ -12,6 +12,7 @@ import { contentStore } from "@/lib/content/read";
 import { today } from "@/lib/clock";
 import { getSettings } from "@/sanity/data";
 import { buildUpnQr, parseUpnQr } from "./upnqr";
+import { parishName } from "@/lib/site/name";
 
 type Donations = NonNullable<NonNullable<SETTINGS_QUERY_RESULT>["donations"]>;
 
@@ -81,7 +82,7 @@ export function givingFrom(settings: SETTINGS_QUERY_RESULT | null, docs: Purpose
   const a = settings?.address;
   const base = {
     iban,
-    name: str(d.recipient) ?? settings?.name ?? "Župnija Pirniče",
+    name: str(d.recipient) ?? parishName(settings?.name),
     address: str(a?.street),
     city: [a?.postalCode, a?.city].filter(Boolean).join(" ") || null,
   };

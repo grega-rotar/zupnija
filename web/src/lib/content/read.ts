@@ -26,6 +26,7 @@ import { SACRAMENT_TABS, type SacramentTab } from "@/lib/sacraments/tabs";
 import { initialDoc, TYPES } from "./fields";
 import { dataset, projectId } from "@/sanity/env";
 import type * as T from "@/sanity/types.generated";
+import { categoryOf, isPlaceholder, type GroupCategory } from "@/lib/groups/category";
 
 // The documents are schemaless JSON here; the result types above are the contract.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -213,16 +214,23 @@ const blockContent = (s: Store, v: unknown) =>
 
 const churchRef = (d: Doc) => ({ _id: d._id, name: nul(d.name), shortName: nul(d.shortName), slug: slugOf(d) });
 
+/**
+ * A person as the public site may show them (US-013): name and role always;
+ * the photo, e-mail and phone only where the person made them public
+ * (showPhoto, showEmail, showPhone; default off). What is not public never
+ * leaves the data layer, so no page, card or JSON-LD can show it.
+ */
 const personRef = (s: Store, d: Doc) => ({
   _id: d._id,
   name: nul(d.name),
   role: nul(d.role),
   roleTitle: nul(d.roleTitle),
-  email: nul(d.email),
-  phone: nul(d.phone),
-  showContact: nul(d.showContact),
+  email: d.showEmail === true ? nul(d.email) : null,
+  phone: d.showPhone === true ? nul(d.phone) : null,
+  /** Replaced by the three flags; kept null for the old query type. */
+  showContact: null,
   slug: slugOf(d),
-  photo: image(s, d.photo),
+  photo: d.showPhoto === true ? image(s, d.photo) : null,
 });
 
 const link = (s: Store, o: Doc) => ({
@@ -596,7 +604,10 @@ export function readPeople(s: Store): T.PEOPLE_QUERY_RESULT {
   })) as J;
 }
 
-export function readGroups(s: Store): T.GROUPS_QUERY_RESULT {
+/** A group card (GROUPS_QUERY_RESULT) with its category (US-012). */
+export type GroupCardData = T.GROUPS_QUERY_RESULT[number] & { category: GroupCategory };
+
+export function readGroups(s: Store): GroupCardData[] {
   return order(ofType(s, "parishGroup"), [(d) => sortOf(s, d), "asc"], [(d) => d.title, "asc"]).map((d) => ({
     _id: d._id,
     title: nul(d.title),
@@ -608,16 +619,21 @@ export function readGroups(s: Store): T.GROUPS_QUERY_RESULT {
     icon: nul(d.icon),
     href: nul(d.href),
     cardImage: image(s, d.cardImage),
+    category: categoryOf(d.category),
   })) as J;
 }
 
-export function readGroup(s: Store, slug: string, now: string): T.GROUP_QUERY_RESULT {
+/** A group member as the group page shows them (US-012). */
+export type GroupMember = { _key: string; role: string | null; person: NonNullable<T.GROUP_QUERY_RESULT>["contactPerson"] & {} };
+export type GroupPageData = NonNullable<T.GROUP_QUERY_RESULT> & { category: GroupCategory; members: GroupMember[]; signupOpen: boolean };
+
+export function readGroup(s: Store, slug: string, now: string): GroupPageData | null {
   return proj(bySlug(s, "parishGroup", slug), (d) => ({
     _id: d._id,
     title: nul(d.title),
     slug: slugOf(d),
     summary: nul(d.summary),
-    description: blockContent(s, d.description),
+    description: isPlaceholder(d.description) ? null : blockContent(s, d.description),
     meetingSchedule: nul(d.meetingSchedule),
     location: nul(d.location),
     contactPerson: proj(deref(s, d.contactPerson), (p) => personRef(s, p)),
@@ -639,7 +655,16 @@ export function readGroup(s: Store, slug: string, now: string): T.GROUP_QUERY_RE
     hideJoin: d.hideJoin === true,
     meetingsTitle: nul(d.meetingsTitle),
     prayerRequests: d.prayerRequests === true,
-    prayerIntro: nul(d.prayerIntro),
+    // The ZUP-22 placeholder ("vsebina") is no text (US-012): the page then shows only the summary.
+    prayerIntro: isPlaceholder(d.prayerIntro) ? null : nul(d.prayerIntro),
+    category: categoryOf(d.category),
+    /** US-016: the signup form on the group's page. */
+    signupOpen: d.signupOpen === true,
+    // US-012: the members (a council's), each with their role in the group.
+    members: (Array.isArray(d.members) ? d.members : [])
+      .filter(isObj)
+      .map((m: Doc) => ({ _key: m._key, role: nul(m.role), person: proj(deref(s, m.person), (p) => personRef(s, p)) }))
+      .filter((m: { person: unknown }) => m.person),
   })) as J;
 }
 
@@ -672,6 +697,20 @@ export function readSacramentsPage(s: Store): SacramentsPageDoc {
   };
 }
 
+// ───────────────────────── Enrolment forms (US-008) ─────────────────────────
+
+/**
+ * Verouk enrolment is online only (/verouk/vpis, FR-9): a printable enrolment
+ * form ("prijavnica", "vpisnica") is never listed on the site, whatever its
+ * category. The document stays in the editor.
+ */
+const ENROLMENT_FORM = /prijavnic|vpisnic/i;
+export function isEnrolmentForm(d: { title?: unknown; category?: unknown; file?: unknown } | null | undefined): boolean {
+  if (!d) return false;
+  const name = (d.file as { asset?: { originalFilename?: unknown } } | undefined)?.asset?.originalFilename;
+  return [d.title, d.category, name].some((v) => typeof v === "string" && ENROLMENT_FORM.test(v));
+}
+
 // ───────────────────────── Catechesis ─────────────────────────
 
 /** The Verouk page. Its groups live in their own table now (src/lib/data/verouk.ts), so `groups` is always []. */
@@ -685,7 +724,7 @@ export function readCatechesis(s: Store): T.CATECHESIS_QUERY_RESULT {
           intro: blockContent(s, d.intro),
           enrollment: blockContent(s, d.enrollment),
           contact: proj(deref(s, d.contact), (p) => personRef(s, p)),
-          documents: docRefs(s, d.documents, ["_id", "title", "description"], ["url", "extension", "size"]),
+          documents: (docRefs(s, d.documents, ["_id", "title", "description"], ["url", "extension", "size"]) as J[]).filter((x: J) => !isEnrolmentForm(x)),
           notice: nul(d.notice),
           image: image(s, d.image),
           ...seo(s, d),
@@ -698,7 +737,7 @@ export function readCatechesis(s: Store): T.CATECHESIS_QUERY_RESULT {
 
 export function readDocuments(s: Store): T.DOCUMENTS_QUERY_RESULT {
   return order(
-    ofType(s, "parishDocument").filter((d) => d.public !== false),
+    ofType(s, "parishDocument").filter((d) => d.public !== false && !isEnrolmentForm({ title: d.title, category: d.category, file: { asset: assetDoc(s, d.file?.asset) } })),
     [(d) => d.date, "desc"],
     [(d) => d.title, "asc"],
   ).map((d) => ({
@@ -870,6 +909,7 @@ function match(value: unknown, patterns: string[]): boolean {
 export function readSearch(s: Store, patterns: string[]): T.SEARCH_QUERY_RESULT {
   const hits = s.rows
     .filter((r) => SEARCH_TYPES.includes(r.type))
+    .filter(({ data: d }) => d._type !== "parishDocument" || !isEnrolmentForm({ title: d.title, category: d.category, file: { asset: assetDoc(s, d.file?.asset) } }))
     .filter(({ data: d }) =>
       [d.title, d.name, d.summary, d.excerpt, ptText(d.body), ptText(d.description)].some((v) => match(v, patterns)),
     );

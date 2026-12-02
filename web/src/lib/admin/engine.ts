@@ -26,6 +26,7 @@ import { can, needsApproval, type Actor, type Area, type Section } from "./secti
 // ── Tracked tables ──────────────────────────────────────────────────────────
 /** Tables actions may write. Each has a single-column primary key (see PK). */
 export const TRACKED = {
+  churches: schema.churches,
   masses: schema.masses,
   intentions: schema.intentions,
   events: schema.events,

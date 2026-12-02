@@ -6,7 +6,9 @@ import { ReadingHints } from "@/components/admin/oznanila/ReadingHints";
 import { fDayS, fT, NAM, OBV, periodName, pl, SRE, toCheck } from "@/components/admin/oznanila/format";
 import { ButtonLink, PageHead, Pill } from "@/components/admin/ui";
 import { requirePageArea } from "@/lib/admin/next";
-import { today } from "@/lib/clock";
+import { now, today } from "@/lib/clock";
+import { goLiveLabel } from "@/lib/bulletin/schedule";
+import { GoLiveNow } from "@/components/admin/oznanila/GoLiveNow";
 import { getReadingHints } from "@/lib/bulletin/hints";
 import { listBulletins, type BulletinListEntry } from "@/lib/bulletin/service";
 
@@ -154,13 +156,14 @@ export default async function BulletinsPage() {
           </div>
         );
       }
-      case "published":
+      case "published": {
+        const waiting = b.goLiveAt != null && b.goLiveAt > now();
         return (
           <div key={b.periodStart} className="bcard">
             <div>
               <div className="meta">
-                <Pill icon="check">objavljeno</Pill>
-                {b.publishedAt ? <span className="wsum">{day(b.publishedAt)}</span> : null}
+                {waiting ? <Pill tone="gold" icon="clock">čaka na objavo</Pill> : <Pill icon="check">objavljeno</Pill>}
+                {waiting ? <span className="wsum">{goLiveLabel(b.goLiveAt!)}</span> : b.publishedAt ? <span className="wsum">{day(b.publishedAt)}</span> : null}
                 {eyebrow}
               </div>
               <h3>{name(b)}</h3>
@@ -172,8 +175,10 @@ export default async function BulletinsPage() {
             <ButtonLink href={`/teden?w=${b.periodStart > t ? b.periodStart : b.periodEnd < t ? b.periodStart : t}`} variant="ghost" icon="eye">
               Poglej
             </ButtonLink>
+            {waiting ? <GoLiveNow bulletinId={b.id!} /> : null}
           </div>
         );
+      }
     }
   };
 

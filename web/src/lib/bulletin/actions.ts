@@ -23,7 +23,8 @@ import { defineAction } from "@/lib/admin/engine";
 import { UserError } from "@/lib/admin/errors";
 import { now } from "@/lib/clock";
 import { ensureMasses } from "@/lib/mase/ensure";
-import { queueBulletin } from "@/lib/newsletter/service";
+import { queueBulletin, queueBulletinFromDb } from "@/lib/newsletter/service";
+import { goLiveLabel, goLiveOnPublish } from "./schedule";
 import { intentionKey } from "./intentions";
 import { allIntentions, periodLabel, readableDraftSchema, type DatedIntention, type DraftEvent, type ReadableDraft } from "./types";
 
@@ -33,6 +34,8 @@ export const ALREADY_PUBLISHED = "Ta oznanila so že objavljena.";
 export const publishSchema = z.object({
   bulletinId: z.number().int().positive(),
   resolutions: z.record(z.string(), z.string().trim()).default({}),
+  /** "Objavi takoj": a month goes live now instead of on the last Sunday before it (US-002). */
+  now: z.boolean().optional(),
 });
 export type PublishPayload = z.input<typeof publishSchema>;
 
@@ -129,6 +132,8 @@ export const publishBulletinAction = defineAction<P>({
 
     const churches = await tx.select().from(schema.churches);
     const churchId = new Map(churches.map((c) => [c.slug, c.id]));
+    // US-014: a church that takes no intentions (sv. Tomaž): its lines are skipped, never published.
+    const refuses = new Set(churches.filter((c) => !c.acceptsIntentions).map((c) => c.slug));
     const m = schema.masses, i = schema.intentions;
 
     // What the period's Masses already hold, for dedupe and positions.
@@ -145,6 +150,10 @@ export const publishBulletinAction = defineAction<P>({
     for (const it of items) {
       const cid = churchId.get(it.churchSlug);
       if (cid == null) throw new UserError("Neznana cerkev v osnutku. Popravite jo pred objavo.");
+      if (refuses.has(it.churchSlug)) {
+        skipped++;
+        continue;
+      }
       const onDay = await tx.select().from(m).where(and(eq(m.date, it.date), eq(m.churchId, cid))).orderBy(asc(m.time));
       let mass = onDay.find((x) => x.time.slice(0, 5) === it.time);
       if (!mass && it.flag?.field === "time") {
@@ -207,18 +216,25 @@ export const publishBulletinAction = defineAction<P>({
       events++;
     }
 
-    // The newsletter (lib/newsletter): queued once per bulletin; before the tracked update so undo keeps mailed_at.
-    await queueBulletin(tx, b.id, {
-      period: periodLabel(draft.period.start, draft.period.end),
-      issue: draft.period.issue,
-      article: draft.article,
-      notices: draft.notices.map((x) => x.text),
-      events: draft.events.map((x) => resolveEvent(x, p.resolutions)).filter((x) => x.include),
-    });
+    // Go-live (US-002): a month waits for 06:00 on the last Sunday before it, unless "Objavi takoj" or that is past.
+    const at = now();
+    const goLiveAt = goLiveOnPublish(b.periodStart, b.periodEnd, at, p.now);
+    // The newsletter (lib/newsletter): queued once per bulletin when it goes live; a later go-live
+    // is queued by the scheduler (lib/bulletin/release.ts). Before the tracked update so undo keeps mailed_at.
+    if (goLiveAt <= at) {
+      await queueBulletin(tx, b.id, {
+        period: periodLabel(draft.period.start, draft.period.end),
+        issue: draft.period.issue,
+        article: draft.article,
+        notices: draft.notices.map((x) => x.text),
+        events: draft.events.map((x) => resolveEvent(x, p.resolutions)).filter((x) => x.include),
+      });
+    }
 
     await track.update("bulletins", b.id, {
       status: "published",
-      publishedAt: now(),
+      goLiveAt,
+      publishedAt: at,
       publishedBy: actor.id,
       error: null,
       title: draft.period.title,
@@ -226,7 +242,41 @@ export const publishBulletinAction = defineAction<P>({
       article: draft.article ?? null,
       prayerIntention: draft.prayerIntention ?? null,
     });
-    return { intentions, skipped, notices: draft.notices.length, days, events };
+    return { intentions, skipped, notices: draft.notices.length, days, events, goLiveAt: goLiveAt.toISOString() };
   },
   tags: ["bulletins", "masses", "events"],
+});
+
+// ── bulletin.setGoLive (US-002) ─────────────────────────────────────────────
+export const setGoLiveSchema = z.object({
+  bulletinId: z.number().int().positive(),
+  /** ISO date-time with offset ("2026-12-27T06:00:00+01:00"); omitted or null = now ("Objavi takoj"). */
+  at: z.iso.datetime({ offset: true, message: "Čas objave: YYYY-MM-DDTHH:MM:SS+01:00." }).nullish(),
+});
+type GoLiveP = z.output<typeof setGoLiveSchema>;
+
+export const setGoLiveAction = defineAction<GoLiveP>({
+  name: "bulletin.setGoLive",
+  area: "oznanila",
+  approvable: true,
+  schema: setGoLiveSchema,
+  label: async (p, tx) => {
+    const b = await loadBulletin(tx, p.bulletinId);
+    const when = p.at ? goLiveLabel(new Date(p.at)).replace("Objava: ", "") : "takoj";
+    return `Objava oznanil za ${periodLabel(b.periodStart, b.periodEnd)}: ${when}`;
+  },
+  check: async (p, tx) => {
+    const b = await loadBulletin(tx, p.bulletinId);
+    if (b.status !== "published") throw new UserError("Čas objave lahko nastavite le objavljenim oznanilom.");
+    if (b.mailedAt && p.at && new Date(p.at) > now()) throw new UserError("Ta oznanila so že na spletu in poslana po e-pošti.");
+  },
+  apply: async (p, { track, tx }) => {
+    const at = now();
+    const goLiveAt = p.at ? new Date(p.at) : at;
+    // Live now: the newsletter goes out at once (once), before the tracked update so undo keeps mailed_at.
+    const queued = goLiveAt <= at ? await queueBulletinFromDb(tx, p.bulletinId) : 0;
+    await track.update("bulletins", p.bulletinId, { goLiveAt });
+    return { goLiveAt: goLiveAt.toISOString(), queued };
+  },
+  tags: ["bulletins"],
 });
