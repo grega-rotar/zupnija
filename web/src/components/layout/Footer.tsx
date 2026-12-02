@@ -130,7 +130,7 @@ export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null })
       </div>
 
       <FooterGiving />
-      <div className="pb-8"><FooterSubscribe /></div>
+      <FooterSubscribe />
 
       <div className="flex flex-wrap justify-between gap-3 border-t border-[rgb(14_14_16/0.07)] pt-5 text-[12px]">
         <span>
