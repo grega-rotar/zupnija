@@ -19,12 +19,39 @@ export function parseAmount(raw: string): number | null {
 }
 
 /**
+ * The QR payload for what the donor typed (US-005): the payee's side from the
+ * card, the payer's name and the amount when given; never the payer's
+ * address (banking apps fill it in). Unchanged payload when nothing is typed.
+ */
+export function slipPayload(giving: Giving, payerName: string, amountRaw: string): string {
+  const amount = parseAmount(amountRaw);
+  const name = payerName.trim();
+  if (amount === null && !name) return giving.payload;
+  const f = giving.slip;
+  try {
+    return buildUpnQr({
+      iban: giving.iban,
+      name: f.name,
+      address: f.street,
+      city: f.city,
+      purpose: f.purpose,
+      code: f.code,
+      reference: f.reference,
+      amount,
+      payer: name ? { name } : undefined,
+    });
+  } catch {
+    return giving.payload;
+  }
+}
+
+/**
  * The donation card as a filled-in UPN (ZUP-17): the printed order's fields
  * in its order, the QR where the printed UPN has it (top left, beside the
  * payer's side). The payee's side comes from `giving.slip` (read back from
  * the QR payload); the amount is an input and the QR is rebuilt as it is
- * typed. The payer's name and address are left out: the banking app fills
- * them in from the account.
+ * typed. The payer may type a name (US-005: "Ime plačnika", optional); the
+ * address is never asked for: the banking app fills it in from the account.
  * Nothing typed here leaves the browser. On phones the fields stack in one
  * column under a large QR.
  */
@@ -33,26 +60,11 @@ export function UpnSlip({ giving, headingLevel = "h3", className }: { giving: Gi
   const H = headingLevel;
   const id = useId();
   const [amountRaw, setAmountRaw] = useState("");
+  const [payerName, setPayerName] = useState("");
   const amount = parseAmount(amountRaw);
   const amountInvalid = amountRaw.trim() !== "" && amount === null;
 
-  const payload = useMemo(() => {
-    if (amount === null) return giving.payload;
-    try {
-      return buildUpnQr({
-        iban: giving.iban,
-        name: f.name,
-        address: f.street,
-        city: f.city,
-        purpose: f.purpose,
-        code: f.code,
-        reference: f.reference,
-        amount,
-      });
-    } catch {
-      return giving.payload;
-    }
-  }, [giving.payload, giving.iban, f, amount]);
+  const payload = useMemo(() => slipPayload(giving, payerName, amountRaw), [giving, payerName, amountRaw]);
 
   return (
     <div className={cn(s.slip, className)}>
@@ -69,6 +81,22 @@ export function UpnSlip({ giving, headingLevel = "h3", className }: { giving: Gi
           <figcaption>UPN QR</figcaption>
         </figure>
         <dl className={s.fields}>
+          <div className={cn(s.f, s.payer)}>
+            <dt>
+              <label htmlFor={`${id}-payer`}>Ime plačnika</label>
+            </dt>
+            <dd className={s.inputs}>
+              <input
+                id={`${id}-payer`}
+                className={s.input}
+                value={payerName}
+                onChange={(e) => setPayerName(e.target.value)}
+                autoComplete="name"
+                maxLength={33}
+                placeholder="Neobvezno"
+              />
+            </dd>
+          </div>
           <div className={cn(s.f, s.amount)}>
             <dt>
               <label htmlFor={`${id}-amount`}>Znesek</label>

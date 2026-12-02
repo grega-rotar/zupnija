@@ -170,7 +170,8 @@
 .copy {
   min-height: 2.25rem;
 }
-.name {
+.name,
+.payer {
   grid-column: 1 / -1;
 }
 .line {
@@ -203,7 +204,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .iban,
-  .name {
+  .name,
+  .payer {
     grid-column: auto;
   }
 }
