@@ -597,6 +597,17 @@ export const outbox = pgTable(
   (t) => [index("outbox_due").on(t.status, t.sendAfter)],
 );
 
+/**
+ * One row per weekly mail (US-007): the Monday of the week it announces. The
+ * scheduler inserts it before queueing, so a second run that Sunday queues
+ * nothing. `count` = mails queued (0 for an empty week, which is skipped).
+ */
+export const weeklySent = pgTable("weekly_sent", {
+  weekStart: date("week_start").primaryKey(),
+  count: integer("count").notNull().default(0),
+  createdAt: created(),
+});
+
 // ── Requests from the public forms (PRD US-006/007/008) ─────────────────────
 export const requestStatusEnum = pgEnum("request_status", ["new", "done", "declined"]);
 

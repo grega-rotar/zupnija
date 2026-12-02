@@ -85,7 +85,7 @@ describe("go-live [db]", () => {
     expect(await getBulletinByStart("2027-01-01")).toBeNull();
     expect(await getPublishedPdf("2027-01-01")).toBeNull();
     // The scheduler before the go-live does nothing.
-    expect(await runSchedule()).toEqual({ released: 0, queued: 0 });
+    expect(await runSchedule()).toMatchObject({ released: 0, queued: 0 });
   });
 
   it("at 06:01 on 27 December January is current, and its newsletter is queued exactly once", async () => {
@@ -94,9 +94,9 @@ describe("go-live [db]", () => {
     setNow("2026-12-27T06:01:00+01:00");
     expect((await getCurrentBulletin())?.title).toBe("Januar 2027");
     expect((await getBulletinByStart("2027-01-01"))?.title).toBe("Januar 2027");
-    expect(await runSchedule()).toEqual({ released: 1, queued: 2 });
+    expect(await runSchedule()).toMatchObject({ released: 1, queued: 2 });
     expect((await bulletin(id)).mailedAt).not.toBeNull();
-    expect(await runSchedule()).toEqual({ released: 0, queued: 0 });
+    expect(await runSchedule()).toMatchObject({ released: 0, queued: 0 });
     expect(await queued(id)).toBe(2);
     const [mail] = await db.select().from(schema.outbox).where(eq(schema.outbox.ref, `bulletin:${id}`));
     expect(mail.subject).toBe("Oznanila za januar 2027");
@@ -125,7 +125,7 @@ describe("go-live [db]", () => {
     await undo(blaz, r.historyId);
     expect((await bulletin(id)).goLiveAt?.toISOString()).toBe(new Date("2026-12-27T06:00:00+01:00").toISOString());
     // The newsletter stays queued once (mailed_at is kept on undo).
-    expect(await runSchedule()).toEqual({ released: 0, queued: 0 });
+    expect(await runSchedule()).toMatchObject({ released: 0, queued: 0 });
   });
 
   it("a helper's setGoLive waits for the priest", async () => {
