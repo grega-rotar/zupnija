@@ -14,7 +14,7 @@ import { db as defaultDb, schema, type Db } from "@/db";
 import { defineAction } from "@/lib/admin/engine";
 import { now } from "@/lib/clock";
 import { formatDate } from "@/lib/dates";
-import { mailParish } from "@/lib/forms/parish";
+import { notifyParish } from "@/lib/forms/parish";
 import { CHECK_FIELDS, fields, submitPublicForm, type FormResult } from "@/lib/forms/public";
 import { sendMail } from "@/lib/mail";
 
@@ -214,7 +214,11 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
         ["Objava fotografij", p.photoPublish ? "da" : "ne"],
       ];
 
-      await mailParish(`Vpis k verouku: ${childName}, ${p.grade}. razred`, summary, [...parents, p.notes ? `\nPosebnosti: ${p.notes}` : ""].join("\n").trim());
+      await notifyParish("vpis", `Vpis k verouku: ${childName}, ${p.grade}. razred`, summary, {
+        body: [...parents, p.notes ? `\nPosebnosti: ${p.notes}` : ""].join("\n").trim(),
+        replyTo: p.email ?? p.email1 ?? undefined,
+        ref: `enrolment:${number}`,
+      });
 
       const emails = [...new Set([p.email, p.email1, p.email2].filter((x): x is string => !!x))];
       for (const to of emails) {

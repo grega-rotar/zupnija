@@ -65,14 +65,15 @@ describe("mail sender [db]", () => {
   });
 
   it("newsletter confirmation, newsletter and form mails are sent from »Župnija Pirniče«", async () => {
-    const { sendMail, sendContactMessage } = await import("@/lib/mail");
+    const { sendMail } = await import("@/lib/mail");
     const { confirmMail, bulletinMail } = await import("@/lib/newsletter/content");
     await sendMail({ to: "a@example.com", ...confirmMail("https://x/potrdi") });
     await sendMail({
       to: "a@example.com",
       ...bulletinMail({ period: "december 2026", notices: [], events: [], pageUrl: "https://x/oznanila", pdfUrl: null }, "https://x/odjava"),
     });
-    await sendContactMessage("zupnija@example.com", { name: "Ana", email: "ana@example.com", message: "Pozdravljeni" });
+    // A form's mail to the parish (lib/forms/parish.ts mailParish → sendMail).
+    await sendMail({ to: "zupnija@example.com", subject: "[Spletna stran] Sporočilo", text: "Pozdravljeni", replyTo: "ana@example.com" });
     expect(sent).toHaveLength(3);
     for (const m of sent) {
       expect(m.from.replace(/\s*<[^>]+>$/, "")).toMatch(/Župnija Pirniče$/);

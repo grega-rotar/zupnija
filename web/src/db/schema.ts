@@ -670,6 +670,28 @@ export const sacramentRequests = pgTable(
   (t) => [index("sacrament_requests_status").on(t.status)],
 );
 
+/**
+ * Every submission of every public form (US-015): the parish's inbox in the
+ * editor (Sporočila), whether or not the mail to the parish went out. `form`:
+ * kontakt | namen | vpis | obvestila | dogodek | skupina. `text` is what the
+ * mail said; `ref` points to the form's own record ("intention_request:5",
+ * "signup:3"). `mailedTo` is null when there was no recipient (Nastavitve).
+ */
+export const formSubmissions = pgTable(
+  "form_submissions",
+  {
+    id: serial("id").primaryKey(),
+    form: text("form").notNull(),
+    subject: text("subject").notNull(),
+    text: text("text").notNull(),
+    replyTo: text("reply_to"),
+    ref: text("ref"),
+    mailedTo: text("mailed_to"),
+    createdAt: created(),
+  },
+  (t) => [index("form_submissions_created").on(t.createdAt)],
+);
+
 /** Hits per form and IP for the public forms' rate limit (5 per 10 minutes). Old rows are pruned on write. */
 export const rateLimitHits = pgTable(
   "rate_limit_hits",

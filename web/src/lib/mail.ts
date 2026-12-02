@@ -2,68 +2,20 @@ import "server-only";
 import { mailFrom } from "@/lib/site/name";
 
 /**
- * Outbound e-mail boundary: contact-form messages to the parish and the
- * editor's sign-in links. The provider (Resend over plain HTTPS) is isolated
+ * Outbound e-mail boundary: the forms' mail to the parish (lib/forms/parish.ts),
+ * the newsletter and the editor's sign-in links. The provider (Resend over plain HTTPS) is isolated
  * here so it can be swapped without touching callers.
  *
  * Without RESEND_API_KEY (local development, tests) messages are logged and
  * kept in an in-memory outbox instead; /dev/outbox shows it.
  */
 
-export type ContactMessage = {
-  name: string;
-  email: string;
-  phone?: string;
-  subject?: string;
-  message: string;
-};
-
 export type SendResult = { ok: true; delivered: boolean } | { ok: false; error: string };
-
-export async function sendContactMessage(to: string, msg: ContactMessage): Promise<SendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = mailFrom();
-
-  const subject = `[Spletna stran] ${msg.subject?.trim() || "Sporočilo s spletnega obrazca"}`;
-  const text = [
-    `Ime: ${msg.name}`,
-    `E-pošta: ${msg.email}`,
-    msg.phone ? `Telefon: ${msg.phone}` : null,
-    "",
-    msg.message,
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
-
-  if (!apiKey) {
-    console.info("[kontakt] RESEND_API_KEY ni nastavljen — sporočilo ni bilo poslano:\n", { to, subject, text });
-    keep({ to, subject, text });
-    return { ok: true, delivered: false };
-  }
-
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], reply_to: msg.email, subject, text }),
-    });
-    if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      console.error("[kontakt] Resend error", res.status, body);
-      return { ok: false, error: `Ponudnik pošte je vrnil napako (${res.status}).` };
-    }
-    return { ok: true, delivered: true };
-  } catch (err) {
-    console.error("[kontakt] send failed", err);
-    return { ok: false, error: "Pošiljanje ni uspelo." };
-  }
-}
-
 
 // ── Generic messages (sign-in links, invitations) ──────────────────────────
 
 /** `headers`: extra mail headers (the newsletter's List-Unsubscribe). */
-export type OutgoingMail = { to: string; subject: string; text: string; html?: string; headers?: Record<string, string> };
+export type OutgoingMail = { to: string; subject: string; text: string; html?: string; headers?: Record<string, string>; /** The sender's address, so "Odgovori" reaches them (forms). */ replyTo?: string };
 export type OutboxEntry = OutgoingMail & { at: string };
 
 const OUTBOX_MAX = 50;
@@ -100,7 +52,7 @@ export async function sendMail(mail: OutgoingMail): Promise<SendResult> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers }),
+      body: JSON.stringify({ from, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html, headers: mail.headers, ...(mail.replyTo ? { reply_to: mail.replyTo } : {}) }),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");

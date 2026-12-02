@@ -8,6 +8,8 @@
 import "server-only";
 import { z } from "zod";
 import { fields, submitPublicForm, type FormResult } from "@/lib/forms/public";
+import { notifyParish } from "@/lib/forms/parish";
+import { listsLabel } from "./content";
 import { subscribe, THANK_YOU } from "./service";
 
 /** The newsletter's own wording for the rate limit (PRD US-005). */
@@ -33,6 +35,12 @@ export async function submitSubscribe(fd: FormData, ip?: string): Promise<FormRe
     limit: SIGNUP_LIMIT,
     handle: async ({ email, monthly, weekly }) => {
       await subscribe(email, { monthly, weekly });
+      // US-015: the parish hears of every signup too (the address confirms it by mail).
+      await notifyParish("obvestila", `Prijava na obvestila: ${email}`, [
+        ["E-pošta", email],
+        ["Obvestila", listsLabel({ monthly, weekly })],
+        ["Stanje", "čaka potrditev po e-pošti"],
+      ]);
       return { ok: true, message: THANK_YOU };
     },
   });

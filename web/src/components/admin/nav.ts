@@ -98,12 +98,14 @@ export function siteLinksFor(u: Who): NavItem[] {
   return siteGroupsFor(u).flatMap((g) => g.cards.map((c) => ({ href: `/vsebina/${c.type}`, label: c.label, icon: c.icon })));
 }
 
-/** Pomočnik AI, Ljudje in dostop (owner only) and Zgodovina: the sidebar's bottom group (and the profile sheet). */
+/** Pomočnik AI, Sporočila and Ljudje in dostop (owner only) and Zgodovina: the sidebar's bottom group (and the profile sheet). */
 export function profileLinks(u: Pick<ShellUser, "isOwner">): NavItem[] {
   const people: NavItem = { href: "/ljudje", label: "Ljudje in dostop", icon: "users" };
   const history: NavItem = { href: "/zgodovina", label: "Zgodovina", icon: "hist" };
   const ai: NavItem = { href: "/povezave", label: "Pomočnik AI", icon: "spark" };
-  return u.isOwner ? [ai, people, history] : [ai, history];
+  // US-015: every form's submissions, for the priest.
+  const inbox: NavItem = { href: "/sporocila", label: "Sporočila", icon: "inbox" };
+  return u.isOwner ? [ai, inbox, people, history] : [ai, history];
 }
 
 /** The editor path without the /admin prefix the proxy rewrites to. */
