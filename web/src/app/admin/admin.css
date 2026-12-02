@@ -199,7 +199,7 @@
     background: var(--color-moss);
     color: #fff;
   }
-  /* The small gold icon tile beside every section. */
+  /* The small icon tile beside every section (gold; grey for the website items and the bottom group). */
   .tile {
     flex: none;
     width: 1.625rem;
@@ -241,6 +241,38 @@
   .nav a[aria-current="page"] .count {
     background: #fff;
     color: var(--color-moss);
+  }
+  /* Website items and the bottom group: grey tiles, so the main sections stand out. */
+  .tile.n {
+    background: var(--tile-grey);
+  }
+  .nav .sep {
+    height: 1px;
+    background: var(--hair);
+    margin: 0.625rem 0.625rem;
+  }
+  /* "Spletna stran": a small grey heading that folds its list away. */
+  .nav .navgroup {
+    height: auto;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.625rem 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+  .nav .navgroup:hover {
+    color: var(--color-ink);
+  }
+  .nav .navgroup .i {
+    width: 0.875rem;
+    height: 0.875rem;
+    transition: transform 0.15s;
+  }
+  .nav .navgroup[aria-expanded="true"] .i {
+    transform: rotate(90deg);
   }
   .me {
     display: flex;

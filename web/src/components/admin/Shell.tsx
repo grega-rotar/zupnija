@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAssistant } from "./AssistantContext";
 import { Icon } from "./Icon";
 import { ParishLogo } from "@/components/ui/ParishLogo";
 import { MoreSheet, ProfileSheet } from "./sheets";
-import { crumbFor, currentItem, editorPath, navFor, type ShellUser } from "./nav";
+import { crumbFor, currentItem, editorPath, navFor, profileLinks, siteLinksFor, SITE_LABEL, type ShellUser } from "./nav";
 
 /**
  * The editor frame from the prototype: sidebar on wide screens; phone bar,
@@ -33,9 +33,15 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
     document.getElementById("scroll")?.scrollTo({ top: 0 });
   }, [path]);
 
+  const site = siteLinksFor(me);
+  const bottom = profileLinks(me);
+  const main = items.filter((n) => n.href !== "/vsebina");
+  const on = (href: string) => path === href || path.startsWith(href + "/");
+  const siteOpen = useSiteGroupOpen(path.startsWith("/vsebina"));
+
   const tabs = items.length <= 4 ? items : items.slice(0, 3);
-  const more = items.length > 4 ? items.slice(3) : [];
-  const moreCurrent = !!cur && more.some((t) => t.href === cur.href);
+  const more = [...(items.length > 4 ? items.slice(3) : []), ...bottom];
+  const moreCurrent = more.some((t) => on(t.href)) && !tabs.some((t) => t.href === cur?.href);
   const avatarCls = `avatar${me.isOwner ? " moss" : ""}`;
 
   return (
@@ -49,7 +55,7 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
           </div>
         </div>
         <nav className="nav" aria-label="Razdelki">
-          {items.map((n) => (
+          {main.map((n) => (
             <Link key={n.href} href={n.href} aria-current={cur?.href === n.href ? "page" : undefined}>
               <span className="tile">
                 <Icon name={n.icon} />
@@ -58,6 +64,41 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
               {n.href === "/" && badge ? (
                 <span className="count">{badge}</span>
               ) : null}
+            </Link>
+          ))}
+          {site.length ? (
+            <>
+              <button type="button" className="navgroup" aria-expanded={siteOpen.open} onClick={siteOpen.toggle}>
+                {SITE_LABEL}
+                <Icon name="r" />
+              </button>
+              {siteOpen.open ? (
+                <>
+                  <Link href="/vsebina" aria-current={path === "/vsebina" ? "page" : undefined}>
+                    <span className="tile n">
+                      <Icon name="page" />
+                    </span>
+                    Pregled
+                  </Link>
+                  {site.map((n) => (
+                    <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined}>
+                      <span className="tile n">
+                        <Icon name={n.icon} />
+                      </span>
+                      {n.label}
+                    </Link>
+                  ))}
+                </>
+              ) : null}
+            </>
+          ) : null}
+          <div className="sep" role="separator" />
+          {bottom.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={on(n.href) ? "page" : undefined}>
+              <span className="tile n">
+                <Icon name={n.icon} />
+              </span>
+              {n.label}
             </Link>
           ))}
         </nav>
@@ -129,6 +170,39 @@ export function Shell({ me, approvals, children }: { me: ShellUser; approvals: n
       {open === "profile" ? <ProfileSheet me={me} path={path} onClose={close} /> : null}
     </div>
   );
+}
+
+/**
+ * The sidebar's "Spletna stran" group: open by default, the choice remembered
+ * in this browser, always open on a website page so the current one shows.
+ */
+function useSiteGroupOpen(forced: boolean) {
+  const closed = useSyncExternalStore(subscribeNav, readNavClosed, () => false);
+  const toggle = () => {
+    try {
+      localStorage.setItem(NAV_KEY, closed ? "open" : "closed");
+    } catch {}
+    window.dispatchEvent(new Event(NAV_EVENT));
+  };
+  return { open: !closed || forced, toggle };
+}
+
+const NAV_KEY = "nav-site";
+const NAV_EVENT = "nav-site-change";
+function readNavClosed(): boolean {
+  try {
+    return localStorage.getItem(NAV_KEY) === "closed";
+  } catch {
+    return false;
+  }
+}
+function subscribeNav(cb: () => void) {
+  window.addEventListener(NAV_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(NAV_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
 }
 
 /** The parish's name, as in the prototype's window: one line, Inter 700. */

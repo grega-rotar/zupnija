@@ -80,7 +80,7 @@ describe("currentItem and crumbFor", () => {
     expect(crumbFor(items, "/vsebina/settings")).toEqual(["Spletna stran", "Nastavitve"]);
     expect(crumbFor(items, "/vsebina/article/nov")).toEqual(["Spletna stran", "Novice"]);
     expect(crumbFor(items, "/teden")).toEqual(["Urejanje", "Maše in nameni"]);
-    expect(crumbFor(items, "/zgodovina")).toEqual(["Profil", "Zgodovina"]);
-    expect(crumbFor(items, "/ljudje")).toEqual(["Profil", "Ljudje in dostop"]);
+    expect(crumbFor(items, "/zgodovina")).toEqual(["Urejanje", "Zgodovina"]);
+    expect(crumbFor(items, "/ljudje")).toEqual(["Urejanje", "Ljudje in dostop"]);
   });
 });

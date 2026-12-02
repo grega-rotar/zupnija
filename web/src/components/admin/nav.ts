@@ -25,8 +25,8 @@ export const SITE_LABEL = "Spletna stran";
 
 /**
  * "Spletna stran": every website content type in four groups, each with one
- * plain sentence. The sidebar shows a single "Spletna stran" item; its
- * overview page (/vsebina) lists these as cards.
+ * plain sentence. The sidebar lists them under a collapsible "Spletna stran"
+ * heading; the overview page (/vsebina) shows them as cards.
  */
 const SITE: Array<{ title: string; cards: Array<[ContentType, string, IconName, string]> }> = [
   {
@@ -80,7 +80,7 @@ export function siteGroupsFor(u: Who): SiteGroup[] {
   })).filter((g) => g.cards.length > 0);
 }
 
-/** The sections this person may see, six at most. Hrefs are host-relative (admin.<domain>/…). */
+/** The main sections this person may see (sidebar top, phone tab bar). Hrefs are host-relative (admin.<domain>/…). */
 export function navFor(u: Who): NavItem[] {
   const items: Array<NavItem | false> = [
     { href: "/", label: "Domov", icon: "home" },
@@ -93,7 +93,12 @@ export function navFor(u: Who): NavItem[] {
   return items.filter((n): n is NavItem => !!n);
 }
 
-/** Ljudje in dostop (owner only) and Zgodovina live in the profile sheet, not the sidebar. */
+/** Every website content type this person may edit, as sidebar links under "Spletna stran". */
+export function siteLinksFor(u: Who): NavItem[] {
+  return siteGroupsFor(u).flatMap((g) => g.cards.map((c) => ({ href: `/vsebina/${c.type}`, label: c.label, icon: c.icon })));
+}
+
+/** Pomočnik AI, Ljudje in dostop (owner only) and Zgodovina: the sidebar's bottom group (and the profile sheet). */
 export function profileLinks(u: Pick<ShellUser, "isOwner">): NavItem[] {
   const people: NavItem = { href: "/ljudje", label: "Ljudje in dostop", icon: "users" };
   const history: NavItem = { href: "/zgodovina", label: "Zgodovina", icon: "hist" };
@@ -123,7 +128,7 @@ export function currentItem(items: NavItem[], path: string): NavItem | null {
 /** The top bar's "where am I": [section, page], e.g. ["Spletna stran", "Novice"]. */
 export function crumbFor(items: NavItem[], path: string): [string, string] {
   const profile = profilePage(path);
-  if (profile) return ["Profil", profile.label];
+  if (profile) return ["Urejanje", profile.label];
   const type = /^\/vsebina\/([^/]+)/.exec(path)?.[1];
   const card = SITE.flatMap((g) => g.cards).find(([t]) => t === type);
   if (card) return [SITE_LABEL, card[1]];
