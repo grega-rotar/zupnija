@@ -35,6 +35,33 @@ describe("route", () => {
     expect(route(h, "/teden", { ...prod, hasSession: true })).toEqual({ kind: "rewrite", path: "/admin/teden" });
   });
 
+  it("admin host: OAuth discovery and MCP pass through without a session (AI connectors)", () => {
+    const h = "admin.zupnija-pirnice.si";
+    for (const p of [
+      "/.well-known/oauth-authorization-server",
+      "/.well-known/oauth-authorization-server/api/auth",
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/api/mcp",
+      "/.well-known/openid-configuration/api/auth",
+      "/api/mcp",
+      "/api/auth/oauth2/authorize",
+      "/api/auth/oauth2/register",
+    ])
+      expect(route(h, p, prod), p).toEqual({ kind: "next" });
+    // The consent screen is under /prijava: open in the proxy, the page itself needs a session.
+    expect(route(h, "/prijava/dovoli", prod)).toEqual({ kind: "rewrite", path: "/admin/prijava/dovoli" });
+    expect(route("admin.localhost:3000", "/.well-known/oauth-protected-resource/api/mcp", dev)).toEqual({ kind: "next" });
+  });
+
+  it("public host: no OAuth discovery and no MCP, other /.well-known untouched", () => {
+    const h = "zupnija-pirnice.si";
+    expect(route(h, "/.well-known/oauth-authorization-server", prod)).toEqual({ kind: "notFound" });
+    expect(route(h, "/.well-known/oauth-protected-resource/api/mcp", prod)).toEqual({ kind: "notFound" });
+    expect(route(h, "/.well-known/openid-configuration/api/auth", prod)).toEqual({ kind: "notFound" });
+    expect(route(h, "/api/mcp", prod)).toEqual({ kind: "notFound" });
+    expect(route(h, "/.well-known/security.txt", prod)).toEqual({ kind: "next" });
+  });
+
   it("development: admin.localhost on any port is the admin host, /dev is open", () => {
     expect(route("admin.localhost:3000", "/dev/outbox", dev)).toEqual({ kind: "rewrite", path: "/admin/dev/outbox" });
     expect(route("admin.localhost:4123", "/", dev)).toEqual({ kind: "redirect", path: "/prijava" });

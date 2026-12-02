@@ -145,8 +145,10 @@ export const revokeAction = defineAction({
   },
   apply: async (p, { track, tx }) => {
     await track.update("user", p.userId, { disabledAt: now() });
-    // Sessions are not tracked: after an undo the person simply signs in again.
+    // Sessions and AI-connector tokens are not tracked: after an undo the person simply signs in again.
     await tx.delete(schema.session).where(eq(schema.session.userId, p.userId));
+    await tx.delete(schema.oauthAccessToken).where(eq(schema.oauthAccessToken.userId, p.userId));
+    await tx.delete(schema.oauthRefreshToken).where(eq(schema.oauthRefreshToken.userId, p.userId));
   },
   tags: ["people"],
 });

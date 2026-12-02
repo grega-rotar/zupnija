@@ -207,3 +207,24 @@ Samo prijavljeni uporabniki Studia. Obiskovalci vidijo samo objavljeno vsebino.
 
 **Vzorčna vsebina.**
 Ob predaji je stran napolnjena z vzorčno vsebino (označeno z »vzorec«). Uredite jo ali izbrišite in nadomestite z resničnimi podatki. Skrbnik jo lahko odstrani tudi naenkrat.
+
+---
+
+## 14. Urejanje s pomočnikom umetne inteligence (Claude)
+
+Urejanje lahko povežete s Claudom (ali drugim pomočnikom, ki podpira »konektorje« MCP). Potem mu napišete, kar želite, npr. *»Dodaj namen za pokojnega Jožeta Novaka v nedeljo ob 10.00«* ali *»Odpovej verouk za 5. razred ta četrtek«*, in pomočnik spremembo naredi v urejanju.
+
+**Povezava (enkrat):**
+
+1. V Claudu odprite **Settings → Connectors → Add custom connector**.
+2. Ime: *Župnija Pirniče*. URL: **`https://admin.zupnija-pirnice.si/api/mcp`**. Kliknite **Add**, nato **Connect**.
+3. Odpre se prijava v urejanje. Vpišite svojo e-pošto in odprite povezavo iz sporočila **v istem brskalniku** (ali kliknite *Nadaljuj z Googlom*).
+4. Na zaslonu *Povezava s pomočnikom* kliknite **Dovoli**. Vrnete se v Claude, konektor je povezan.
+
+**Dobro je vedeti:**
+
+- Pomočnik vidi in sme spreminjati natanko to, kar vi v urejanju. Če vaše spremembe potrjuje župnik, tudi spremembe prek pomočnika čakajo na potrditev.
+- Pred odpovedjo, brisanjem ali objavo vas pomočnik vpraša za potrditev. Preberite, kaj predlaga, preden rečete »da«.
+- Vse spremembe so v **Zgodovini** z vašim imenom. Napišete lahko *»razveljavi zadnjo spremembo«*.
+- Povezavo prekinete tako, da konektor v Claudu odstranite. Ko župnik sodelavcu odvzame dostop, preneha delovati tudi njegova povezava.
+- Oznanil (fotografije ali PDF) prek pomočnika še ne morete naložiti; to naredite v urejanju.

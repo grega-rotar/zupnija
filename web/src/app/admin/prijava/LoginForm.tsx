@@ -5,7 +5,8 @@ import { buttonClassName } from "@/components/ui/primitives";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-type Props = { error: string | null; google: boolean };
+/** next: where to land after sign-in (/ or an AI connector's authorize step); connector: say so on the form. */
+type Props = { error: string | null; google: boolean; next: string; connector: boolean };
 
 /* The editor's v4 field: small grey label, sunk input, gold ring on focus; the site's pill buttons. */
 const inputClass =
@@ -13,7 +14,7 @@ const inputClass =
   "hover:bg-paper-3 focus:bg-surface focus:shadow-[0_0_0_2px_var(--color-gold)] focus:outline-none";
 const stroke = "shrink-0 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.75]";
 
-export function LoginForm({ error, google }: Props) {
+export function LoginForm({ error, google, next, connector }: Props) {
   const [email, setEmail] = useState("");
   const [stage, setStage] = useState<"form" | "sent">("form");
   const [busy, setBusy] = useState(false);
@@ -28,7 +29,7 @@ export function LoginForm({ error, google }: Props) {
     }
     setBusy(true);
     setMessage(null);
-    const res = await authClient.signIn.magicLink({ email: address, callbackURL: "/", errorCallbackURL: "/prijava" });
+    const res = await authClient.signIn.magicLink({ email: address, callbackURL: next, errorCallbackURL: "/prijava" });
     setBusy(false);
     if (res.error) {
       setMessage(res.error.status === 429 ? "Preveč poskusov. Počakajte minuto in poskusite znova." : "Pošiljanje ni uspelo. Poskusite znova.");
@@ -40,7 +41,7 @@ export function LoginForm({ error, google }: Props) {
   async function withGoogle() {
     setBusy(true);
     setMessage(null);
-    const res = await authClient.signIn.social({ provider: "google", callbackURL: "/", errorCallbackURL: "/prijava" });
+    const res = await authClient.signIn.social({ provider: "google", callbackURL: next, errorCallbackURL: "/prijava" });
     if (res.error) {
       setBusy(false);
       setMessage("Prijava z Googlom ni uspela. Poskusite znova.");
@@ -73,6 +74,9 @@ export function LoginForm({ error, google }: Props) {
       <div>
         <h1 className="text-[2rem] leading-[1.05] tracking-[-0.045em]">Prijava v urejanje</h1>
         <p className="mt-2 text-small text-ink-3">Vpišite e-pošto. Poslali vam bomo povezavo za prijavo, gesla ne potrebujete.</p>
+        {connector ? (
+          <p className="mt-2 text-small text-ink-2">Po prijavi boste potrdili povezavo s pomočnikom umetne inteligence (npr. Claude).</p>
+        ) : null}
       </div>
       {message ? (
         <p className="rounded-md bg-alert-soft px-4 py-3 text-small text-alert" role="alert">

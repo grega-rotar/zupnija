@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
-import { auth, loginErrorMessage, revokeSessions, verifyMagicLink } from "@/lib/auth";
+import { auth, loginErrorMessage, oauthReturnPath, redirectTarget, revokeSessions, safeReturnPath, verifyMagicLink } from "@/lib/auth";
 import { clearDevOutbox, devOutbox } from "@/lib/mail";
 import { makeUser, resetDb } from "@/test/db";
 
@@ -78,6 +78,51 @@ describe("magic link, invite only", () => {
   });
 });
 
+describe("return after sign-in (AI connectors)", () => {
+  it("oauthReturnPath: the authorize request again, without the signature, sign-in prompts and max_age", () => {
+    const q = new URLSearchParams("client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&state=s&prompt=login&max_age=0&exp=1&ba_iat=2&ba_param=client_id&sig=abc");
+    const p = oauthReturnPath(q)!;
+    const u = new URL(p, "https://x");
+    expect(u.pathname).toBe("/api/auth/oauth2/authorize");
+    expect([...u.searchParams.keys()].sort()).toEqual(["client_id", "redirect_uri", "state"]);
+    expect(u.searchParams.get("redirect_uri")).toBe("https://claude.ai/cb");
+    const again = new URL(oauthReturnPath(new URLSearchParams("client_id=c1&prompt=login%20consent&sig=abc"))!, "https://x");
+    expect(again.searchParams.get("prompt")).toBe("consent");
+    expect(oauthReturnPath(new URLSearchParams("client_id=c1"))).toBeNull();
+    expect(oauthReturnPath(new URLSearchParams("error=x"))).toBeNull();
+  });
+
+  it("redirectTarget: the address that receives the access, shown on the consent screen", () => {
+    expect(redirectTarget("https://claude.ai/api/mcp/auth_callback")).toBe("claude.ai");
+    expect(redirectTarget("https://evil.example:8443/cb")).toBe("evil.example:8443");
+    expect(redirectTarget("http://127.0.0.1:33418/callback")).toBe("aplikacija na tem računalniku");
+    expect(redirectTarget("cursor://anysphere.cursor-retrieval/oauth/callback")).toBe("aplikacija na tem računalniku");
+    expect(redirectTarget(null)).toBeNull();
+    expect(redirectTarget("not a url")).toBeNull();
+  });
+
+  it("safeReturnPath keeps only Domov and authorize requests", () => {
+    expect(safeReturnPath("/api/auth/oauth2/authorize?client_id=c")).toBe("/api/auth/oauth2/authorize?client_id=c");
+    for (const bad of [null, "", "https://evil.example/", "//evil.example/x", "/api/auth/sign-out", "/api/auth/oauth2/authorizeX?a", "/teden"])
+      expect(safeReturnPath(bad)).toBe("/");
+  });
+
+  it("a magic link for a connector returns to its authorize step; a foreign callback is ignored", async () => {
+    await makeUser("marta");
+    const back = "/api/auth/oauth2/authorize?client_id=c1&state=s";
+    await auth.api.signInMagicLink({ body: { email: "marta@example.com", callbackURL: back }, headers: new Headers() });
+    const link = new URL(/https?:\/\/\S+\/prijava\/potrdi\?\S+/.exec(devOutbox()[0].text)![0]);
+    expect(link.searchParams.get("next")).toBe(back);
+    const res = await verifyMagicLink(link.searchParams.get("token")!, new Headers(), link.searchParams.get("next"));
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname + loc.search).toBe(back);
+
+    clearDevOutbox();
+    await auth.api.signInMagicLink({ body: { email: "marta@example.com", callbackURL: "/teden" }, headers: new Headers() });
+    expect(devOutbox()[0].text).not.toContain("next=");
+  });
+});
+
 describe("revokeSessions", () => {
   it("deletes every session of that user and no one else's", async () => {
     await makeUser("marta");
@@ -89,9 +134,17 @@ describe("revokeSessions", () => {
       { id: "s3", token: "t3", userId: "ana", expiresAt: later },
     ]);
 
+    await db.insert(schema.oauthClient).values({ id: "c1", clientId: "c1", redirectUris: ["https://claude.ai/cb"] });
+    await db.insert(schema.oauthAccessToken).values([
+      { id: "a1", token: "h1", clientId: "c1", userId: "marta", scopes: [], expiresAt: later },
+      { id: "a2", token: "h2", clientId: "c1", userId: "ana", scopes: [], expiresAt: later },
+    ]);
+
     await revokeSessions(db, "marta");
 
     const left = await db.select().from(schema.session);
     expect(left.map((s) => s.id)).toEqual(["s3"]);
+    // AI connectors lose access too.
+    expect((await db.select().from(schema.oauthAccessToken)).map((t) => t.id)).toEqual(["a2"]);
   });
 });

@@ -50,7 +50,7 @@ const USES: Record<ProposalType, string> = {
 };
 
 /** What DATA holds, described only for the parts this person has. */
-function dataGuide(ctx: AssistantContext): string[] {
+export function dataGuide(ctx: AssistantContext): string[] {
   const out = [
     "me: the person you are talking to and their access. allowed: the proposal types they may get. summary: counts over the lists; use them for »koliko …« questions.",
   ];
