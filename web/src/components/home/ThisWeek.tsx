@@ -209,11 +209,11 @@ function WeekTile({ week }: { week: WeekAheadDay[] }) {
               </p>
               <p className={s.tm}>
                 {d.masses.map((m, n) => (
-                  <span key={m.key}>
+                  <span key={m.key} data-mass="">
                     {n ? <br /> : null}
                     {m.cancelled ? (
                       <>
-                        <s>{m.label}</s> odpade
+                        <s>{m.label}</s> odpade <span className={s.ch}>{m.church}</span>
                       </>
                     ) : (
                       <>

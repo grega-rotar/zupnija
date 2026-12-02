@@ -246,7 +246,7 @@ export function WeekGrid({ days, today, time, tone = "paper" }: { days: MassDay[
                   return (
                     <li key={m.key} className={cn("text-body", cancelled && "line-through opacity-50", past && !cancelled && "opacity-45")}>
                       <span className={cn("tnum font-semibold", dark ? "text-paper" : "text-ink")}>{formatTime(m.time)}</span>
-                      <span className={dark ? "text-paper/60" : "text-ink-2"}> {m.church?.shortName}</span>
+                      <span className={dark ? "text-paper/60" : "text-ink-2"}> {m.church?.shortName || m.church?.name}</span>
                       {cancelled ? <span className="inline-block no-underline"> — odpade</span> : null}
                       {past && !cancelled ? <span className="text-meta"> · minilo</span> : null}
                     </li>
