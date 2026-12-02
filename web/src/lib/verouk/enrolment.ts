@@ -44,28 +44,59 @@ export async function isEnrolmentOpen(dbx: Db = defaultDb): Promise<boolean> {
 }
 
 // ── The form ────────────────────────────────────────────────────────────────
-const parent = {
-  Name: fields.optional(120),
-  Email: fields.optionalEmail(),
-  Phone: fields.optionalPhone(),
+// Field for field the parish's Google Form "Vpis v veroučno šolo župnije
+// Pirniče" (pages 1 and 2), then the parents' contacts and the consents.
+
+export const STATUSES = ["da", "ne", "sprememba"] as const;
+export type EnrolmentStatus = (typeof STATUSES)[number];
+export const STATUS_LABEL: Record<EnrolmentStatus, string> = {
+  da: "DA, otrok je že vpisan",
+  ne: "NE, tokrat otroka vpisujem prvič",
+  sprememba: "Otrok je že vpisan, vendar želim spremeniti določene podatke.",
 };
+/** Short form for the editor's list and the mails. */
+export const STATUS_SHORT: Record<EnrolmentStatus, string> = { da: "že vpisan", ne: "nov vpis", sprememba: "sprememba podatkov" };
+
+export const SEXES = ["decek", "deklica"] as const;
+export type Sex = (typeof SEXES)[number];
+export const SEX_LABEL: Record<Sex, string> = { decek: "Deček", deklica: "Deklica" };
+
+const ORDINALS = ["prvi", "drugi", "tretji", "četrti", "peti", "šesti", "sedmi", "osmi", "deveti"];
+export const GRADE_OPTIONS = ORDINALS.map((o, i) => ({ value: String(i + 1), label: `${i + 1}. (${o})` }));
+
+const oneOf = <T extends string>(allowed: readonly [T, ...T[]], message: string) =>
+  z.preprocess((v) => (typeof v === "string" ? v : ""), z.enum(allowed, { error: message }));
 
 export const enrolmentSchema = z
   .object({
-    fatherName: parent.Name,
-    fatherEmail: parent.Email,
-    fatherPhone: parent.Phone,
-    motherName: parent.Name,
-    motherEmail: parent.Email,
-    motherPhone: parent.Phone,
+    // Page 1
+    email: fields.email(),
     childFirstName: fields.text("Vpišite ime otroka.", 80),
     childLastName: fields.text("Vpišite priimek otroka.", 80),
+    grade: z.preprocess((v) => Number(v), z.number({ error: "Izberite razred." }).int("Izberite razred.").min(1, "Izberite razred.").max(9, "Izberite razred.")),
+    status: oneOf(STATUSES, "Izberite odgovor."),
+    // Page 2: Biografski podatki
+    sex: oneOf(SEXES, "Izberite spol."),
     birthDate: fields.date("Datum rojstva ni pravilen.", { past: "Datum rojstva ni pravilen." }),
     birthPlace: fields.text("Vpišite kraj rojstva.", 120),
-    baptismDate: fields.optionalDate("Datum krsta ni pravilen.", { past: "Datum krsta ni pravilen." }),
-    baptismParish: fields.optional(120),
-    address: fields.text("Vpišite naslov.", 200),
-    grade: z.preprocess((v) => Number(v), z.number({ error: "Izberite razred." }).int("Izberite razred.").min(1, "Izberite razred.").max(9, "Izberite razred.")),
+    baptismDate: fields.date("Datum krsta ni pravilen.", { past: "Datum krsta ni pravilen." }),
+    baptismParish: fields.text("Vpišite župnijo krsta.", 120),
+    patronSaint: fields.text("Vpišite otrokovega nebeškega zavetnika.", 120),
+    nameDay: fields.text("Vpišite, kdaj ima otrok god.", 80),
+    address: fields.text("Vpišite ulico in hišno številko.", 200),
+    postCode: fields.text("Vpišite poštno številko.", 10),
+    postTown: fields.text("Vpišite pošto.", 80),
+    homeParish: fields.text("Vpišite, iz katere župnije prihaja otrok.", 120),
+    fatherFirstName: fields.optional(60),
+    fatherLastName: fields.optional(60),
+    motherFirstName: fields.text("Vpišite ime matere.", 60),
+    motherLastName: fields.text("Vpišite priimek matere.", 60),
+    motherMaidenName: fields.optional(60),
+    // Contacts, group, consents
+    fatherEmail: fields.optionalEmail(),
+    fatherPhone: fields.optionalPhone(),
+    motherEmail: fields.optionalEmail(),
+    motherPhone: fields.optionalPhone(),
     groupId: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().optional()),
     activities: fields.many(ACTIVITIES),
     photoArchive: fields.checkbox(),
@@ -74,21 +105,37 @@ export const enrolmentSchema = z
     notes: fields.optional(1000),
   })
   .superRefine((p, ctx) => {
-    for (const who of ["father", "mother"] as const) {
-      const name = p[`${who}Name`];
-      if ((p[`${who}Email`] || p[`${who}Phone`]) && !name)
-        ctx.addIssue({ code: "custom", path: [`${who}Name`], message: "Vpišite ime in priimek." });
-      if (name && !p[`${who}Email`] && !p[`${who}Phone`])
-        ctx.addIssue({ code: "custom", path: [`${who}Phone`], message: "Vpišite telefon ali e-pošto." });
-    }
-    if (!p.fatherName && !p.motherName)
-      ctx.addIssue({ code: "custom", path: ["motherName"], message: "Vpišite podatke vsaj enega od staršev." });
+    if ((p.fatherEmail || p.fatherPhone || p.fatherLastName) && !p.fatherFirstName)
+      ctx.addIssue({ code: "custom", path: ["fatherFirstName"], message: "Vpišite ime očeta." });
   });
 
-export type EnrolmentData = z.output<typeof enrolmentSchema>;
+type Parsed = z.output<typeof enrolmentSchema>;
+/** What is stored: the form plus the parents' full names (the editor's list and older rows use these). */
+export type EnrolmentData = Partial<Parsed> & {
+  fatherName?: string;
+  motherName?: string;
+  activities?: Activity[];
+};
+
+const fullName = (first?: string, last?: string) => [first, last].filter(Boolean).join(" ") || undefined;
 
 /** Fields the form keeps after a successful submit ("Dodaj še enega otroka"). */
-export const PARENT_FIELDS = ["fatherName", "fatherEmail", "fatherPhone", "motherName", "motherEmail", "motherPhone", "address"] as const;
+export const PARENT_FIELDS = [
+  "email",
+  "address",
+  "postCode",
+  "postTown",
+  "homeParish",
+  "fatherFirstName",
+  "fatherLastName",
+  "fatherEmail",
+  "fatherPhone",
+  "motherFirstName",
+  "motherLastName",
+  "motherMaidenName",
+  "motherEmail",
+  "motherPhone",
+] as const;
 
 async function nextNumber(dbx: Db, year: number): Promise<string> {
   const prefix = `V-${year}-`;
@@ -119,7 +166,9 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
       const sy = schoolYear();
       const year = Number(sy.slice(0, 4));
       const { rules, ...rest } = p;
-      const record = { ...rest, rulesAccepted: rules, groupName: group?.name ?? null };
+      const fatherName = fullName(p.fatherFirstName, p.fatherLastName);
+      const motherName = fullName(p.motherFirstName, p.motherLastName);
+      const record = { ...rest, fatherName, motherName, rulesAccepted: rules, groupName: group?.name ?? null };
 
       // The number is unique; two parents at the same second retry once.
       let number = "";
@@ -134,15 +183,19 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
       }
 
       const parents = [
-        p.fatherName ? `Oče: ${p.fatherName}${[p.fatherEmail, p.fatherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}` : null,
-        p.motherName ? `Mati: ${p.motherName}${[p.motherEmail, p.motherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}` : null,
+        fatherName ? `Oče: ${fatherName}${[p.fatherEmail, p.fatherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}` : null,
+        `Mati: ${motherName}${p.motherMaidenName ? ` (roj. ${p.motherMaidenName})` : ""}${[p.motherEmail, p.motherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}`,
       ].filter(Boolean);
       const summary: Array<[string, string | null | undefined]> = [
         ["Številka vpisa", number],
-        ["Otrok", childName],
+        ["Otrok", `${childName} (${SEX_LABEL[p.sex].toLowerCase()})`],
+        ["Vpis", STATUS_SHORT[p.status]],
         ["Rojen(a)", `${formatDate(p.birthDate)}, ${p.birthPlace}`],
-        ["Krst", [p.baptismDate ? formatDate(p.baptismDate) : null, p.baptismParish].filter(Boolean).join(", ") || null],
-        ["Naslov", p.address],
+        ["Krst", `${formatDate(p.baptismDate)}, ${p.baptismParish}`],
+        ["Zavetnik", `${p.patronSaint}, god ${p.nameDay}`],
+        ["Naslov", `${p.address}, ${p.postCode} ${p.postTown}`],
+        ["Župnija", p.homeParish],
+        ["E-pošta", p.email],
         ["Razred", `${p.grade}.`],
         ["Skupina", group?.name],
         ["Dejavnosti", p.activities.map((a) => ACTIVITY_LABEL[a]).join(", ") || null],
@@ -152,7 +205,7 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
 
       await mailParish(`Vpis k verouku: ${childName}, ${p.grade}. razred`, summary, [...parents, p.notes ? `\nOpomba: ${p.notes}` : ""].join("\n").trim());
 
-      const emails = [...new Set([p.fatherEmail, p.motherEmail].filter((x): x is string => !!x))];
+      const emails = [...new Set([p.email, p.fatherEmail, p.motherEmail].filter((x): x is string => !!x))];
       for (const to of emails) {
         await sendMail({
           to,
@@ -174,9 +227,7 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
       const keep = Object.fromEntries(PARENT_FIELDS.map((k) => [k, (p[k] as string | undefined) ?? ""]));
       return {
         ok: true,
-        message: emails.length
-          ? `Hvala, vpis je oddan. Potrdilo smo poslali na ${list(emails)}. Številka vpisa je ${number}.`
-          : `Hvala, vpis je oddan. Številka vpisa je ${number}.`,
+        message: `Hvala, vpis je oddan. Potrdilo smo poslali na ${list(emails)}. Številka vpisa je ${number}.`,
         values: keep,
       };
     },
@@ -229,15 +280,26 @@ const CSV_COLUMNS: Array<[string, (v: EnrolmentView) => string | number | null |
   ["Skupina", (v) => v.group],
   ["Ime otroka", (v) => v.data.childFirstName],
   ["Priimek otroka", (v) => v.data.childLastName],
+  ["Vpis", (v) => (v.data.status ? STATUS_SHORT[v.data.status] : "")],
+  ["E-pošta", (v) => v.data.email],
+  ["Spol", (v) => (v.data.sex ? SEX_LABEL[v.data.sex] : "")],
   ["Datum rojstva", (v) => (v.data.birthDate ? formatDate(v.data.birthDate) : "")],
   ["Kraj rojstva", (v) => v.data.birthPlace],
   ["Datum krsta", (v) => (v.data.baptismDate ? formatDate(v.data.baptismDate) : "")],
   ["Župnija krsta", (v) => v.data.baptismParish],
+  ["Zavetnik", (v) => v.data.patronSaint],
+  ["God", (v) => v.data.nameDay],
   ["Naslov", (v) => v.data.address],
-  ["Oče", (v) => v.data.fatherName],
+  ["Poštna številka", (v) => v.data.postCode],
+  ["Pošta", (v) => v.data.postTown],
+  ["Župnija", (v) => v.data.homeParish],
+  ["Ime očeta", (v) => v.data.fatherFirstName ?? v.data.fatherName],
+  ["Priimek očeta", (v) => v.data.fatherLastName],
   ["Oče e-pošta", (v) => v.data.fatherEmail],
   ["Oče telefon", (v) => v.data.fatherPhone],
-  ["Mati", (v) => v.data.motherName],
+  ["Ime matere", (v) => v.data.motherFirstName ?? v.data.motherName],
+  ["Priimek matere", (v) => v.data.motherLastName],
+  ["Dekliški priimek matere", (v) => v.data.motherMaidenName],
   ["Mati e-pošta", (v) => v.data.motherEmail],
   ["Mati telefon", (v) => v.data.motherPhone],
   ["Dejavnosti", (v) => (v.data.activities ?? []).map((a) => ACTIVITY_LABEL[a] ?? a).join(", ")],

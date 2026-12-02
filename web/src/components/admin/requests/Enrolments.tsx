@@ -13,6 +13,8 @@ export type EnrolmentRow = {
   child: string;
   grade: number;
   group: string | null;
+  /** "nov vpis", "že vpisan", "sprememba podatkov"; null on older rows. */
+  status: string | null;
   parents: { who: "Oče" | "Mati"; name: string; contact: string }[];
   activities: string[];
   photoArchive: boolean;
@@ -68,7 +70,7 @@ export function Enrolments({ rows, open, year }: { rows: EnrolmentRow[]; open: b
               <div>
                 <h3>{r.child}</h3>
                 <p className={s.meta}>
-                  {r.grade}. razred{r.group ? ` · ${r.group}` : ""} · <span className={s.num}>{r.number}</span> · {r.at}
+                  {r.grade}. razred{r.group ? ` · ${r.group}` : ""}{r.status ? ` · ${r.status}` : ""} · <span className={s.num}>{r.number}</span> · {r.at}
                 </p>
                 <div className={s.facts}>
                   {r.parents.map((p) => (
