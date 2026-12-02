@@ -8,6 +8,7 @@ import { perform } from "@/lib/admin/registry";
 import { toResult, UserError, type ActionResult } from "@/lib/admin/errors";
 import { requireArea } from "@/lib/admin/session";
 import type { IntentionKind } from "@/lib/mase/format";
+import { parseKoledar, planKoledar, type Plan } from "@/lib/mase/koledar";
 
 /** `historyId` is set when the change was applied (the toast offers "Razveljavi"); `pending` when it waits for the priest. */
 export type MassChange = { historyId: number | null; pending: boolean };
@@ -65,4 +66,19 @@ export async function withdrawIntention(changeRequestId: number): Promise<Action
   });
   if (res.ok) refresh();
   return res;
+}
+
+/** Uvoz: read Koledar.xlsx and show what would change (nothing is saved yet). */
+export async function previewKoledar(fd: FormData): Promise<ActionResult<Plan>> {
+  return toResult(async () => {
+    await requireArea("mase");
+    const file = fd.get("file");
+    if (!(file instanceof File) || !file.size) throw new UserError("Izberite datoteko Koledar.xlsx.");
+    return planKoledar(parseKoledar(new Uint8Array(await file.arrayBuffer())));
+  });
+}
+
+/** Uvoz: apply a previewed plan, as one change in Zgodovina. */
+export async function importKoledar(items: { massId: number; intentions: { text: string; kind: IntentionKind }[] }[]) {
+  return run("intentions.import", { items });
 }

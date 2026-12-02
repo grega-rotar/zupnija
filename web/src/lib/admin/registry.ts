@@ -4,6 +4,7 @@
  */
 import "server-only";
 import "@/lib/mase/actions";
+import "@/lib/mase/koledar";
 import "@/lib/dogodki/actions";
 import "@/lib/verouk/actions";
 import "@/lib/bulletin/actions";
