@@ -17,6 +17,7 @@ import { clearDevOutbox, devOutbox } from "@/lib/mail";
 import { makeUser, resetDb } from "@/test/db";
 import { ACTION_DESCRIPTIONS, actionsFor } from "./actions";
 import { actorFromToken, protectedResourceMetadata } from "./auth";
+import { disconnect, listConnections } from "./connections";
 import { handleMcp } from "./handler";
 import { createMcpServer } from "./server";
 
@@ -130,6 +131,27 @@ describe("bearer guard", () => {
     expect(json(r)).toMatchObject({ ok: true, status: "applied" });
     expect(await db.select().from(schema.oauthAccessToken).where(eq(schema.oauthAccessToken.userId, "marta"))).toHaveLength(0);
     expect(await actorFromToken(t)).toBeNull();
+  });
+
+  it("Pomočnik AI lists a person's connected apps and disconnecting one ends only that person's access", async () => {
+    await makeUser("blaz", { isOwner: true });
+    await makeUser("marta", { sections: ["dogodki"] });
+    const t = await issueToken("marta");
+    const [tok] = await db.select().from(schema.oauthAccessToken).where(eq(schema.oauthAccessToken.userId, "marta"));
+    await db.update(schema.oauthClient).set({ name: "Claude" }).where(eq(schema.oauthClient.clientId, tok.clientId));
+    const now = new Date();
+    for (const userId of ["marta", "blaz"])
+      await db.insert(schema.oauthConsent).values({ id: `k-${userId}`, clientId: tok.clientId, userId, scopes: ["openid"], createdAt: now, updatedAt: now });
+    const other = await issueToken("blaz");
+
+    expect(await listConnections("marta")).toMatchObject([{ clientId: tok.clientId, name: "Claude" }]);
+    expect((await listConnections("marta"))[0].lastUsed).not.toBeNull();
+
+    await disconnect("marta", tok.clientId);
+    expect(await listConnections("marta")).toEqual([]);
+    expect(await actorFromToken(t)).toBeNull();
+    expect(await listConnections("blaz")).toHaveLength(1);
+    expect((await actorFromToken(other))?.id).toBe("blaz");
   });
 
   it("protected-resource metadata names the MCP resource and Better Auth as its server", () => {

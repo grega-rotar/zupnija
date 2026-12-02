@@ -14,7 +14,7 @@ import { now } from "@/lib/clock";
 import { addDays } from "@/lib/dates";
 import { ensureMasses } from "./ensure";
 import { openIntentionRequest } from "./requests";
-import { dayLabel, kindPrefix, timeLabel } from "./format";
+import { dayLabel, hhmm, kindPrefix, timeLabel } from "./format";
 
 const m = schema.masses;
 const i = schema.intentions;
@@ -182,5 +182,39 @@ export const restoreMass = defineAction({
   },
   // Moved intentions stay where they were moved (US-006).
   apply: (p, { track }) => track.update("masses", p.massId, { status: "scheduled", cancelReason: null, editedAt: now() }),
+  tags: ["masses"],
+});
+
+// ── mass.setTime ────────────────────────────────────────────────────────────
+/**
+ * Move one Mass to another time on the same day and in the same church (e.g.
+ * only today 19.00 instead of 18.30); the regular schedule stays as it is.
+ * Its intentions move with it. moved_from_time keeps the schedule slot taken
+ * (see ensure.ts); moving it back to that time clears it.
+ */
+export const setMassTime = defineAction({
+  name: "mass.setTime",
+  area: "mase",
+  approvable: true,
+  schema: z.object({
+    massId: z.number().int(),
+    time: z.string().regex(/^([01]\d|2[0-3])[:.][0-5]\d$/, "Vpišite uro, npr. 19:00.").transform((t) => t.replace(".", ":")),
+  }),
+  label: async (p, tx) => `Nova ura maše: ${await massWhere(tx, p.massId)} → ${timeLabel(p.time)}`,
+  check: async (p, tx) => {
+    const { mass } = await loadMass(tx, p.massId);
+    if (hhmm(mass.time) === p.time) throw new UserError("Maša je že ob tej uri.");
+    const [clash] = await tx
+      .select({ id: m.id })
+      .from(m)
+      .where(and(eq(m.date, mass.date), eq(m.churchId, mass.churchId), eq(m.time, p.time), ne(m.id, mass.id)));
+    if (clash) throw new UserError("Ta dan je v tej cerkvi ob tej uri že maša.");
+  },
+  apply: async (p, { track, tx }) => {
+    const { mass } = await loadMass(tx, p.massId);
+    const origin = mass.movedFromTime ?? (mass.source === "schedule" ? mass.time : null);
+    const movedFromTime = origin && hhmm(origin) === p.time ? null : origin;
+    return track.update("masses", p.massId, { time: p.time, movedFromTime, editedAt: now() });
+  },
   tags: ["masses"],
 });

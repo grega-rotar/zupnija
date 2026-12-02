@@ -97,7 +97,8 @@ export function navFor(u: Who): NavItem[] {
 export function profileLinks(u: Pick<ShellUser, "isOwner">): NavItem[] {
   const people: NavItem = { href: "/ljudje", label: "Ljudje in dostop", icon: "users" };
   const history: NavItem = { href: "/zgodovina", label: "Zgodovina", icon: "hist" };
-  return u.isOwner ? [people, history] : [history];
+  const ai: NavItem = { href: "/povezave", label: "Pomočnik AI", icon: "spark" };
+  return u.isOwner ? [ai, people, history] : [ai, history];
 }
 
 /** The editor path without the /admin prefix the proxy rewrites to. */

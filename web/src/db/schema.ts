@@ -304,6 +304,8 @@ export const masses = pgTable(
     note: text("note"),
     /** "schedule" rows may be regenerated while never edited; "manual" never. */
     source: text("source").notNull().default("schedule"),
+    /** The schedule time this Mass was moved from (mass.setTime), so the generator doesn't recreate that slot. */
+    movedFromTime: time("moved_from_time"),
     editedAt: ts("edited_at"),
     createdAt: created(),
     updatedAt: updated(),

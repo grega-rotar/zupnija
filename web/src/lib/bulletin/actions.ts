@@ -150,7 +150,7 @@ export const publishBulletinAction = defineAction<P>({
       if (!mass && it.flag?.field === "time") {
         // The priest confirmed a time the schedule doesn't have: move that day's untouched Mass.
         const scheduled = onDay.find((x) => x.status === "scheduled" && !nextPos.get(x.id));
-        if (scheduled) mass = await track.update("masses", scheduled.id, { time: it.time, editedAt: now() });
+        if (scheduled) mass = await track.update("masses", scheduled.id, { time: it.time, movedFromTime: scheduled.movedFromTime ?? scheduled.time, editedAt: now() });
       }
       if (!mass) mass = await track.insert("masses", { date: it.date, time: it.time, churchId: cid, source: "manual", editedAt: now() });
 

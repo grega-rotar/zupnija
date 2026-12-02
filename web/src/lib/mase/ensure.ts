@@ -7,10 +7,13 @@
  * untouched: source "schedule", never edited, still scheduled, no intentions
  * and no pending change request pointing at it, and not in the past.
  *
+ * A Mass moved to another time (moved_from_time) still holds its schedule
+ * slot, so that slot is not generated again.
+ *
  * Days with a mass_day_overrides row that replaces the schedule get nothing.
  * These rows are not engine changes: no history, nothing to undo.
  */
-import { and, eq, gte, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { Db, Tx } from "@/db";
 import * as schema from "@/db/schema";
 import { today } from "@/lib/clock";
@@ -43,7 +46,13 @@ export async function ensureMasses(dbx: Db | Tx, from: string, to: string): Prom
     }
   }
 
-  const created = rows.length ? await dbx.insert(m).values(rows).onConflictDoNothing().returning({ id: m.id }) : [];
+  const moved = await dbx
+    .select({ date: m.date, from: m.movedFromTime, churchId: m.churchId })
+    .from(m)
+    .where(and(gte(m.date, from), lte(m.date, to), isNotNull(m.movedFromTime)));
+  const taken = new Set(moved.map((x) => key(x.date, x.from!, x.churchId)));
+  const fresh = rows.filter((r) => !taken.has(key(r.date, r.time, r.churchId)));
+  const created = fresh.length ? await dbx.insert(m).values(fresh).onConflictDoNothing().returning({ id: m.id }) : [];
 
   // Untouched generated Masses the schedule no longer has.
   const start = from > today() ? from : today();

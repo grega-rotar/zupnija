@@ -1,0 +1,72 @@
+/* Pomočnik AI (/povezave): the connector address, steps, examples, connected apps. */
+.ai-url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ai-url code {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.ai-steps {
+  margin: 14px 0 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 10px;
+  line-height: 1.5;
+}
+.ai-examples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ai-examples li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-style: italic;
+}
+.ai-examples svg {
+  flex: none;
+  margin-top: 3px;
+  opacity: 0.6;
+}
+.ai-note {
+  margin: 12px 0 0;
+  font-size: var(--text-small);
+  color: var(--color-ink-3);
+  line-height: 1.5;
+}
+.ai-apps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ai-apps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-md);
+}
+.ai-apps li > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ai-apps small {
+  color: var(--color-ink-3);
+}
