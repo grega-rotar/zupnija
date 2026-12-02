@@ -10,7 +10,7 @@ import { eq } from "drizzle-orm";
 import { verifyOAuthQueryParams } from "@better-auth/oauth-provider";
 import { ChurchMark } from "@/components/ui/ChurchMark";
 import { db, schema } from "@/db";
-import { auth } from "@/lib/auth";
+import { auth, redirectTarget } from "@/lib/auth";
 import { getActor } from "@/lib/admin/session";
 import { SECTION_LABEL } from "@/lib/admin/sections";
 import { ConsentForm } from "./ConsentForm";
@@ -33,6 +33,7 @@ export default async function ConsentPage({ searchParams }: Props) {
   const [client] = clientId
     ? await db.select({ name: schema.oauthClient.name, uri: schema.oauthClient.uri }).from(schema.oauthClient).where(eq(schema.oauthClient.clientId, clientId))
     : [];
+  const target = redirectTarget(query.get("redirect_uri"));
   const sections = actor.isOwner ? "vse razdelke, tudi ljudi in dostop" : actor.sections.map((s) => SECTION_LABEL[s]).join(", ") || "nič";
 
   return (
@@ -42,11 +43,15 @@ export default async function ConsentPage({ searchParams }: Props) {
           <ChurchMark className="w-7" />
           <span className="text-[0.9375rem] font-bold leading-tight tracking-[-0.02em]">Župnija Pirniče</span>
         </div>
-        {valid && client ? (
+        {valid && client && target ? (
           <>
             <h1 className="text-[2rem] leading-[1.05] tracking-[-0.045em]">Povezava s pomočnikom</h1>
             <p className="text-small text-ink-2">
               <b className="font-semibold text-ink">{client.name || "Pomočnik umetne inteligence"}</b> želi urejati spletno stran v vašem imenu ({actor.name}).
+            </p>
+            <p className="rounded-md bg-alert-soft px-4 py-3 text-small text-ink-2">
+              Dostop bo prejel: <b className="font-semibold text-ink">{target}</b>. Dovolite samo, če ste povezavo pravkar začeli sami (za Claude je to
+              claude.ai). Če je niste ali naslova ne poznate, kliknite »Zavrni«.
             </p>
             <ul className="grid list-disc gap-1.5 pl-5 text-small text-ink-2">
               <li>Videl bo, kar vidite vi v urejanju: {sections}.</li>

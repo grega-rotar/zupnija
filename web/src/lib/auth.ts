@@ -39,18 +39,48 @@ const AUTHORIZE = "/api/auth/oauth2/authorize";
 /** Parameters the plugin adds when it sends the browser to /prijava (signature, expiry). */
 const SIGNED = new Set(["sig", "exp", "ba_iat", "ba_param", "ba_pl"]);
 
+/** prompt values that sent the browser to /prijava; once signed in they are satisfied. */
+const LOGIN_PROMPTS = new Set(["login", "create", "select_account"]);
+
 /**
  * Where to go after signing in, from the query the OAuth plugin sends to
  * /prijava: the same authorize request again, now with a session (it then
- * shows the consent screen). The signature, prompt and max_age are dropped so
- * the repeated request does not ask for a sign-in once more. null when the
- * query is not from the plugin.
+ * shows the consent screen). The signature, max_age and the sign-in prompts
+ * are dropped so the repeated request does not ask for a sign-in once more;
+ * prompt=consent stays, so a client that asks for consent again still gets
+ * the consent screen. null when the query is not from the plugin.
  */
 export function oauthReturnPath(params: URLSearchParams): string | null {
   if (!params.get("client_id") || !params.get("sig")) return null;
   const q = new URLSearchParams();
-  for (const [k, v] of params) if (!SIGNED.has(k) && k !== "prompt" && k !== "max_age" && k !== "error") q.append(k, v);
+  for (const [k, v] of params) {
+    if (SIGNED.has(k) || k === "max_age" || k === "error") continue;
+    if (k === "prompt") {
+      const rest = v.split(" ").filter((x) => x && !LOGIN_PROMPTS.has(x));
+      if (rest.length) q.append(k, rest.join(" "));
+      continue;
+    }
+    q.append(k, v);
+  }
   return `${AUTHORIZE}?${q}`;
+}
+
+/**
+ * Who receives the access when the person clicks "Dovoli": the host of the
+ * signed request's redirect_uri. Any client may register itself under any
+ * name, so the consent screen shows this address too. null when unusable.
+ */
+export function redirectTarget(uri: string | null): string | null {
+  if (!uri) return null;
+  let u: URL;
+  try {
+    u = new URL(uri);
+  } catch {
+    return null;
+  }
+  const loopback = u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname === "[::1]";
+  if ((u.protocol !== "https:" && u.protocol !== "http:") || loopback) return "aplikacija na tem računalniku";
+  return u.host;
 }
 
 /** A path followed after sign-in: Domov or an OAuth authorize request; anything else becomes "/". */

@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, schema } from "@/db";
-import { auth, loginErrorMessage, oauthReturnPath, revokeSessions, safeReturnPath, verifyMagicLink } from "@/lib/auth";
+import { auth, loginErrorMessage, oauthReturnPath, redirectTarget, revokeSessions, safeReturnPath, verifyMagicLink } from "@/lib/auth";
 import { clearDevOutbox, devOutbox } from "@/lib/mail";
 import { makeUser, resetDb } from "@/test/db";
 
@@ -79,15 +79,26 @@ describe("magic link, invite only", () => {
 });
 
 describe("return after sign-in (AI connectors)", () => {
-  it("oauthReturnPath: the authorize request again, without the signature, prompt and max_age", () => {
+  it("oauthReturnPath: the authorize request again, without the signature, sign-in prompts and max_age", () => {
     const q = new URLSearchParams("client_id=c1&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcb&state=s&prompt=login&max_age=0&exp=1&ba_iat=2&ba_param=client_id&sig=abc");
     const p = oauthReturnPath(q)!;
     const u = new URL(p, "https://x");
     expect(u.pathname).toBe("/api/auth/oauth2/authorize");
     expect([...u.searchParams.keys()].sort()).toEqual(["client_id", "redirect_uri", "state"]);
     expect(u.searchParams.get("redirect_uri")).toBe("https://claude.ai/cb");
+    const again = new URL(oauthReturnPath(new URLSearchParams("client_id=c1&prompt=login%20consent&sig=abc"))!, "https://x");
+    expect(again.searchParams.get("prompt")).toBe("consent");
     expect(oauthReturnPath(new URLSearchParams("client_id=c1"))).toBeNull();
     expect(oauthReturnPath(new URLSearchParams("error=x"))).toBeNull();
+  });
+
+  it("redirectTarget: the address that receives the access, shown on the consent screen", () => {
+    expect(redirectTarget("https://claude.ai/api/mcp/auth_callback")).toBe("claude.ai");
+    expect(redirectTarget("https://evil.example:8443/cb")).toBe("evil.example:8443");
+    expect(redirectTarget("http://127.0.0.1:33418/callback")).toBe("aplikacija na tem računalniku");
+    expect(redirectTarget("cursor://anysphere.cursor-retrieval/oauth/callback")).toBe("aplikacija na tem računalniku");
+    expect(redirectTarget(null)).toBeNull();
+    expect(redirectTarget("not a url")).toBeNull();
   });
 
   it("safeReturnPath keeps only Domov and authorize requests", () => {
