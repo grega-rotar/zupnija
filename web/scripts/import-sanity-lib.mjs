@@ -104,7 +104,9 @@ const has = (v) => v != null && v !== "" && !(Array.isArray(v) && v.length === 0
 // ── Mapping (Sanity document → rows) ─────────────────────────────────────────
 
 export function mapChurch(doc) {
-  return { slug: doc.slug || doc._id.replace(/^church-/, ""), name: doc.name, short_name: doc.shortName || doc.name, position: doc.order ?? 0 };
+  const slug = doc.slug || doc._id.replace(/^church-/, "");
+  // US-014: Cerkev sv. Tomaža takes no Mass intentions (as migration 0019 sets on an imported database).
+  return { slug, name: doc.name, short_name: doc.shortName || doc.name, position: doc.order ?? 0, accepts_intentions: slug !== "sv-tomaz" };
 }
 
 /** A massSchedule's entries → mass_schedule_entries rows (church as a Sanity id, resolved later). */

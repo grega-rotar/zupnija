@@ -266,6 +266,11 @@ export const churches = pgTable("churches", {
   name: text("name").notNull(),
   shortName: text("short_name").notNull(),
   position: integer("position").notNull().default(0),
+  /**
+   * The church takes Mass intentions (US-014). Off for Cerkev sv. Tomaža: no
+   * requests for it, and no intention at it is ever public. Its Masses still show.
+   */
+  acceptsIntentions: boolean("accepts_intentions").notNull().default(true),
 });
 
 export const massTypeEnum = pgEnum("mass_type", ["regular", "sunday", "family", "children", "youth", "evening"]);

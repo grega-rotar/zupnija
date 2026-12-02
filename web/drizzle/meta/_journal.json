@@ -134,6 +134,13 @@
       "when": 1796220116729,
       "tag": "0018_person_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796220469990,
+      "tag": "0019_church_accepts_intentions",
+      "breakpoints": true
     }
   ]
 }

@@ -132,6 +132,8 @@ export const publishBulletinAction = defineAction<P>({
 
     const churches = await tx.select().from(schema.churches);
     const churchId = new Map(churches.map((c) => [c.slug, c.id]));
+    // US-014: a church that takes no intentions (sv. Tomaž): its lines are skipped, never published.
+    const refuses = new Set(churches.filter((c) => !c.acceptsIntentions).map((c) => c.slug));
     const m = schema.masses, i = schema.intentions;
 
     // What the period's Masses already hold, for dedupe and positions.
@@ -148,6 +150,10 @@ export const publishBulletinAction = defineAction<P>({
     for (const it of items) {
       const cid = churchId.get(it.churchSlug);
       if (cid == null) throw new UserError("Neznana cerkev v osnutku. Popravite jo pred objavo.");
+      if (refuses.has(it.churchSlug)) {
+        skipped++;
+        continue;
+      }
       const onDay = await tx.select().from(m).where(and(eq(m.date, it.date), eq(m.churchId, cid))).orderBy(asc(m.time));
       let mass = onDay.find((x) => x.time.slice(0, 5) === it.time);
       if (!mass && it.flag?.field === "time") {

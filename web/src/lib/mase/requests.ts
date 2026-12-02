@@ -46,6 +46,9 @@ export const intentionRequestSchema = z.object({
   note: fields.optional(1000),
 });
 
+/** US-014: the answer for a church that takes no intentions. */
+export const NO_INTENTIONS = "Za to cerkev mašnih namenov ne sprejemamo.";
+
 export const INTENTION_THANKS = "Hvala, prošnja je oddana. Župnik vas bo poklical ali vam pisal.";
 
 export async function submitIntentionRequest(data: FormData | Record<string, unknown>, opts: { ip?: string; dbx?: Db } = {}): Promise<FormResult> {
@@ -61,6 +64,8 @@ export async function submitIntentionRequest(data: FormData | Record<string, unk
       const church = p.church
         ? (await dbx.select().from(schema.churches).where(eq(schema.churches.slug, p.church)))[0] ?? null
         : null;
+      // US-014: a church that takes no intentions (sv. Tomaž) is not offered; a forged request stores nothing.
+      if (church && !church.acceptsIntentions) return { ok: false, message: NO_INTENTIONS, fieldErrors: { church: NO_INTENTIONS }, status: 422 };
       const weekday = p.weekday ? WEEKDAY_NAME[p.weekday] : undefined;
       const elsewhere = p.elsewhere ? (p.elsewhere === "da" ? "da" : "ne") : undefined;
       // The editor reads these in the request's note; no own columns.

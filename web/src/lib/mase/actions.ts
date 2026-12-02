@@ -15,13 +15,14 @@ import { addDays } from "@/lib/dates";
 import { ensureMasses } from "./ensure";
 import { openIntentionRequest } from "./requests";
 import { dayLabel, hhmm, kindPrefix, timeLabel } from "./format";
+import { NO_INTENTIONS } from "./requests";
 
 const m = schema.masses;
 const i = schema.intentions;
 
 async function loadMass(tx: Tx, massId: number) {
   const [row] = await tx
-    .select({ mass: m, church: schema.churches.shortName })
+    .select({ mass: m, church: schema.churches.shortName, accepts: schema.churches.acceptsIntentions })
     .from(m)
     .innerJoin(schema.churches, eq(schema.churches.id, m.churchId))
     .where(eq(m.id, massId));
@@ -61,8 +62,10 @@ export const addIntention = defineAction({
   }),
   label: (p) => `Nov namen ${kindPrefix(p.kind)} ${p.text}`,
   check: async (p, tx) => {
-    const { mass } = await loadMass(tx, p.massId);
+    const { mass, accepts } = await loadMass(tx, p.massId);
     if (mass.status === "cancelled") throw new UserError("Maša je bila medtem odpovedana.");
+    // US-014: no intentions at a church that takes none (sv. Tomaž).
+    if (!accepts) throw new UserError(NO_INTENTIONS);
     if (p.requestId != null) await openIntentionRequest(tx, p.requestId);
   },
   apply: async (p, { track, tx, actor, requestedBy }) => {
@@ -217,4 +220,35 @@ export const setMassTime = defineAction({
     return track.update("masses", p.massId, { time: p.time, movedFromTime, editedAt: now() });
   },
   tags: ["masses"],
+});
+
+// ── church.acceptsIntentions (US-014) ───────────────────────────────────────
+export const acceptsIntentionsSchema = z.object({
+  slug: z.string().min(1, "Izberite cerkev."),
+  accepts: z.boolean(),
+});
+
+/**
+ * Whether a church takes Mass intentions. Off (sv. Tomaž): the request form
+ * doesn't offer it, a request for it is refused, intention.add refuses its
+ * Masses, the import skips it and the site never shows an intention there.
+ */
+export const setAcceptsIntentions = defineAction({
+  name: "church.acceptsIntentions",
+  area: "mase",
+  approvable: true,
+  schema: acceptsIntentionsSchema,
+  label: async (p, tx) => {
+    const [c] = await tx.select().from(schema.churches).where(eq(schema.churches.slug, p.slug));
+    return `${c?.name ?? p.slug}: ${p.accepts ? "sprejema mašne namene" : "ne sprejema mašnih namenov"}`;
+  },
+  check: async (p, tx) => {
+    const [c] = await tx.select().from(schema.churches).where(eq(schema.churches.slug, p.slug));
+    if (!c) throw new UserError("Te cerkve ni.");
+  },
+  apply: async (p, { track, tx }) => {
+    const [c] = await tx.select().from(schema.churches).where(eq(schema.churches.slug, p.slug));
+    return track.update("churches", c.id, { acceptsIntentions: p.accepts });
+  },
+  tags: ["masses", "content"],
 });

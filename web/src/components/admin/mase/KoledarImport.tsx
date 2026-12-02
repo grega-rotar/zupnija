@@ -110,6 +110,16 @@ export function KoledarImport({ approval }: { approval: boolean }) {
             </ul>
           ) : null}
 
+          {plan.skipped.length ? (
+            <div className="banner gold" role="status">
+              {plan.skipped.map((x) => (
+                <p key={`s${x.date}${x.text}`}>
+                  {x.warning}. {x.day}: {x.text}
+                </p>
+              ))}
+            </div>
+          ) : null}
+
           {plan.noMass.length || plan.tooLong.length || plan.other.length ? (
             <div className="calm">
               <h3>Ne uvozi se</h3>

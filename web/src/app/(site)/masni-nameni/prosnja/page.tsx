@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSettings } from "@/sanity/data";
 import { today } from "@/lib/clock";
@@ -24,7 +24,8 @@ export default async function IntentionRequestPage() {
   const m = schema.massScheduleEntries;
   const [settings, list, schedule] = await Promise.all([
     getSettings(),
-    db.select({ id: c.id, slug: c.slug, name: c.shortName }).from(c).orderBy(asc(c.position)),
+    // US-014: only churches that take intentions (not sv. Tomaž).
+    db.select({ id: c.id, slug: c.slug, name: c.shortName }).from(c).where(eq(c.acceptsIntentions, true)).orderBy(asc(c.position)),
     db.select({ churchId: m.churchId, weekdays: m.weekdays, validUntil: m.validUntil }).from(m),
   ]);
   // "to, sr, če, so, ne": the church's regular mass days, Monday first.

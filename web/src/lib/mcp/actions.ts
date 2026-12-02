@@ -33,6 +33,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
   "mass.setTime":
     "Move ONE Mass to another time on the same day in the same church (e.g. only today 19:00 instead of 18:30). The regular weekly schedule is not changed, intentions stay with the Mass, and the website shows the new time. time = HH:MM. Use this, not mass.cancel + an event, when the user wants a Mass at a different hour.",
   "mass.restore": "Put a cancelled Mass back on the schedule (moved intentions stay where they were moved).",
+  "church.acceptsIntentions":
+    "Whether a church takes Mass intentions (slug from get_overview churches, accepts true/false). Cerkev sv. Tomaža (sv-tomaz) takes none: the request form doesn't offer it, intention.add refuses its Masses, and no intention there is ever shown; its Masses still show.",
   "intentionRequest.decline": "Decline a visitor's request for a Mass intention (Prošnje); note is an optional reason for the record.",
   "lesson.cancel": "Cancel one Verouk lesson of one group on one date (groupId and date from get_overview lessons); message goes to parents.",
   "lesson.restore": "Put a cancelled Verouk lesson back on the schedule.",
