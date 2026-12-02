@@ -6,6 +6,10 @@
  *
  * The cookie check here is only a fast path; pages and actions still check
  * the session themselves (requireActor / requireArea).
+ *
+ * AI connectors (OAuth + MCP, lib/auth.ts and lib/mcp) live on the admin host
+ * only: their discovery documents under /.well-known/ and /api/mcp pass
+ * through there (MCP checks its bearer token itself) and are 404 elsewhere.
  */
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
@@ -21,6 +25,10 @@ export type RouteOptions = { hasSession?: boolean; dev?: boolean; adminHost?: st
 const hostname = (h: string) => h.trim().toLowerCase().replace(/:\d+$/, "");
 const under = (p: string, prefix: string) => p === prefix || p.startsWith(`${prefix}/`);
 
+/** OAuth discovery documents for AI connectors (RFC 8414, RFC 9728, OpenID). */
+const OAUTH_WELL_KNOWN = ["/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/.well-known/openid-configuration"];
+const isOAuthWellKnown = (p: string) => OAUTH_WELL_KNOWN.some((w) => under(p, w));
+
 export function isAdminHost(host: string, opts: Pick<RouteOptions, "dev" | "adminHost"> = {}): boolean {
   const dev = opts.dev ?? process.env.NODE_ENV !== "production";
   const admin = opts.adminHost ?? process.env.ADMIN_HOST;
@@ -33,12 +41,13 @@ export function route(host: string, pathname: string, opts: RouteOptions = {}): 
   const dev = opts.dev ?? process.env.NODE_ENV !== "production";
 
   if (!isAdminHost(host, { dev, adminHost: opts.adminHost })) {
-    if (under(pathname, "/admin") || under(pathname, "/api/auth")) return { kind: "notFound" };
+    if (under(pathname, "/admin") || under(pathname, "/api/auth") || under(pathname, "/api/mcp") || isOAuthWellKnown(pathname)) return { kind: "notFound" };
     return { kind: "next" };
   }
 
-  // Admin host: framework files, API routes and static assets pass through.
-  if (under(pathname, "/api") || pathname.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(pathname)) return { kind: "next" };
+  // Admin host: framework files, API routes, /.well-known documents and static assets pass through.
+  if (under(pathname, "/api") || under(pathname, "/.well-known") || pathname.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(pathname))
+    return { kind: "next" };
 
   const target = `/admin${pathname === "/" ? "" : pathname}`;
   const open = under(pathname, "/prijava") || (dev && under(pathname, "/dev"));

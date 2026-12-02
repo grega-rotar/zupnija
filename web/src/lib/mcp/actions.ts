@@ -1,0 +1,125 @@
+/**
+ * The engine's actions as an AI connector sees them (list_actions) and runs
+ * them (perform_action). Everything goes through the same code the screens
+ * use: perform() checks the section, validates with the action's zod schema,
+ * queues a helper's change for approval and records history (undo). A few
+ * actions have an entry point that does a little more after the commit, and
+ * those are called instead, exactly like the pages do:
+ *
+ *   person.invite     invitePerson   also e-mails the invitation
+ *   bulletin.publish  publishBulletin marks a helper's bulletin "pending"
+ *
+ * Every registered action needs a description here (mcp.test.ts checks).
+ */
+import "server-only";
+import { z } from "zod";
+import { db as defaultDb, type Db } from "@/db";
+import { getAction, listActions, perform, type PerformResult } from "@/lib/admin/engine";
+import { ForbiddenError, UserError } from "@/lib/admin/errors";
+import { can, needsApproval, type Actor, type Area } from "@/lib/admin/sections";
+import { publishBulletin } from "@/lib/bulletin/service";
+import { CONTENT_TYPES, TYPES } from "@/lib/content/fields";
+import { invitePerson, type PersonInvitePayload } from "@/lib/ljudje/actions";
+
+/** What each action does, for the model. Ids always come from the read tools. */
+export const ACTION_DESCRIPTIONS: Record<string, string> = {
+  "intention.add":
+    "Add a Mass intention (mašni namen) to one Mass. massId from get_overview masses; text = the name in the nominative (»Jože Novak«); kind: deceased (za pokojne, †), thanksgiving (zahvala) or other. requestId only when it answers a visitor's request.",
+  "intention.remove": "Remove one intention from a Mass. intentionId from get_overview masses[].intentions[].",
+  "mass.cancel":
+    "Cancel one Mass. reason is shown on the website. When the Mass has intentions, intentionHandling is required: \"next\" moves them to the next Mass, \"keep\" leaves them on the cancelled Mass. Ask the user which.",
+  "mass.restore": "Put a cancelled Mass back on the schedule (moved intentions stay where they were moved).",
+  "intentionRequest.decline": "Decline a visitor's request for a Mass intention (Prošnje); note is an optional reason for the record.",
+  "lesson.cancel": "Cancel one Verouk lesson of one group on one date (groupId and date from get_overview lessons); message goes to parents.",
+  "lesson.restore": "Put a cancelled Verouk lesson back on the schedule.",
+  "enrolment.setOpen": "Open or close online enrolment for Verouk on the website.",
+  "event.save":
+    "Create a parish event (no id) or replace an existing one (id from get_overview events). Editing replaces every field, so send the full event: title, date YYYY-MM-DD, time HH:MM, place, description, onFrontPage.",
+  "event.delete": "Delete an event (owner only, cannot be queued for approval).",
+  "bulletin.publish":
+    "Publish a bulletin (oznanila) whose draft was read in the editor. Every flagged intention or event needs a resolution: resolutions = { <item id>: <chosen option or corrected value> }. Read the draft with get_bulletin first.",
+  "settings.readingHints": "Replace the instructions the bulletin reader follows (owner only). Plain Slovenian text; empty = no hints.",
+  "person.invite": "Invite a new helper by e-mail (owner only). sections: mase, oznanila, dogodki, verouk, vsebina, zupnija. requiresApproval true = the priest approves their changes. Sends the invitation e-mail.",
+  "person.update": "Change a helper's access (owner only): the complete new list of sections and whether the priest approves their changes.",
+  "person.revoke": "Take a helper's access away (owner only); signs them out everywhere.",
+  "content.save":
+    "Create or replace a website document (pages, news, announcements, churches, people, groups, settings …). type is one of the content types; data is the whole document as Sanity JSON in the shape get_content shows (fields with _type/_key as stored). Saving replaces the document, so start from get_content and change only what is asked. Without id a new document is created (singletons use the type as id).",
+  "content.delete": "Delete a website document (owner only). Refused while another document references it.",
+  "content.reorder": "Set the order of an orderable content type: ids = every document of that type in the new order.",
+  "content.publish": "Show a website document on the site (published: true) or hide it (false).",
+};
+
+/** Actions only the owner may run, whatever the area says (their apply refuses anyone else). */
+const OWNER_ONLY = new Set(["event.delete", "content.delete", "settings.readingHints"]);
+
+/** Areas a content.* action can touch: the areas of the content types. */
+const CONTENT_AREAS = [...new Set(CONTENT_TYPES.map((t) => (TYPES[t].area === "owner" ? "ljudje" : TYPES[t].area)))] as Area[];
+
+/** May this person run the action at all (for some payload)? The engine checks again per payload. */
+export function mayRun(actor: Actor, name: string): boolean {
+  if (OWNER_ONLY.has(name) && !actor.isOwner) return false;
+  const def = getAction(name);
+  if (typeof def.area === "function") return name.startsWith("content.") ? CONTENT_AREAS.some((a) => can(actor, a)) : actor.isOwner;
+  return can(actor, def.area);
+}
+
+export type ActionInfo = {
+  name: string;
+  description: string;
+  /** true = a change by this person waits for the priest's approval. */
+  needsApproval: boolean;
+  /** JSON Schema of the payload. */
+  payloadSchema: unknown;
+};
+
+/** Test-only actions registered by other test files are left out. */
+const listed = (name: string) => !name.startsWith("test.");
+
+/** The actions this person may run, with what they do and the payload's JSON Schema. */
+export function actionsFor(actor: Actor): ActionInfo[] {
+  return listActions()
+    .filter((name) => listed(name) && mayRun(actor, name))
+    .map((name) => {
+      const def = getAction(name);
+      return {
+        name,
+        description: ACTION_DESCRIPTIONS[name] ?? name,
+        needsApproval: def.approvable && needsApproval(actor),
+        payloadSchema: z.toJSONSchema(def.schema, { io: "input", unrepresentable: "any" }),
+      };
+    });
+}
+
+export type ActionOutcome =
+  | { ok: true; status: "applied"; historyId: number; message: string; result?: unknown }
+  | { ok: true; status: "pending"; changeRequestId: number; message: string }
+  | { ok: false; error: string; forbidden?: true };
+
+/** Run one action as this person, through the engine. Errors come back as readable text, never thrown. */
+export async function runAction(actor: Actor, name: string, payload: unknown, dbx: Db = defaultDb): Promise<ActionOutcome> {
+  if (!listed(name) || !listActions().includes(name)) {
+    return { ok: false, error: `Neznano dejanje »${name}«. Seznam dejanj vrne list_actions. (Unknown action.)` };
+  }
+  if (!mayRun(actor, name)) return { ok: false, forbidden: true, error: "Tega ne morete spreminjati: ni v vašem dostopu. (Forbidden.)" };
+  try {
+    let r: PerformResult;
+    if (name === "person.invite") {
+      const out = await invitePerson(actor, payload as PersonInvitePayload, dbx);
+      r = out;
+      if (out.status === "applied" && !out.mailed)
+        return { ok: true, status: "applied", historyId: out.historyId, message: "Oseba je dodana, povabila pa ni bilo mogoče poslati po e-pošti.", result: out.result };
+    } else if (name === "bulletin.publish") {
+      r = await publishBulletin(actor, payload as Parameters<typeof publishBulletin>[1]);
+    } else {
+      r = await perform(actor, name, payload, dbx);
+    }
+    if (r.status === "pending") {
+      return { ok: true, status: "pending", changeRequestId: r.changeRequestId, message: "Sprememba čaka na potrditev župnika. (Waiting for the priest's approval.)" };
+    }
+    return { ok: true, status: "applied", historyId: r.historyId, message: "Shranjeno in objavljeno. Razveljavite z undo_last. (Applied.)", result: r.result ?? undefined };
+  } catch (e) {
+    if (e instanceof ForbiddenError) return { ok: false, forbidden: true, error: "Tega ne morete spreminjati: ni v vašem dostopu. (Forbidden.)" };
+    if (e instanceof UserError) return { ok: false, error: e.message };
+    throw e;
+  }
+}

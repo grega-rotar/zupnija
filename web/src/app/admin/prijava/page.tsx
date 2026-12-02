@@ -2,13 +2,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChurchMark } from "@/components/ui/ChurchMark";
-import { adminOrigin, googleEnabled, loginErrorMessage } from "@/lib/auth";
+import { adminOrigin, googleEnabled, loginErrorMessage, oauthReturnPath } from "@/lib/auth";
 import { getActor } from "@/lib/admin/session";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Prijava — Urejanje", robots: { index: false, follow: false } };
 
-type Props = { searchParams: Promise<{ error?: string | string[] }> };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /**
  * The editor's v4 language: the sidebar's translucent ground with the parish's
@@ -16,8 +16,13 @@ type Props = { searchParams: Promise<{ error?: string | string[] }> };
  * on a white tile.
  */
 export default async function LoginPage({ searchParams }: Props) {
-  if (await getActor()) redirect("/");
-  const { error } = await searchParams;
+  const params = await searchParams;
+  // An AI connector's authorize request sent us here: after sign-in, back to it.
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) for (const x of [v ?? []].flat()) query.append(k, x);
+  const next = oauthReturnPath(query);
+  if (await getActor()) redirect(next ?? "/");
+  const { error } = params;
   const message = loginErrorMessage(Array.isArray(error) ? error[0] : error);
   const host = new URL(adminOrigin()).host;
 
@@ -36,7 +41,7 @@ export default async function LoginPage({ searchParams }: Props) {
         <small className="text-meta text-ink-3">{host}</small>
       </div>
       <div className="grid place-items-center px-4 py-8 sm:px-6">
-        <LoginForm error={message} google={googleEnabled} />
+        <LoginForm error={message} google={googleEnabled} next={next ?? "/"} connector={!!next} />
       </div>
     </div>
   );
