@@ -67,6 +67,9 @@ export const GRADE_OPTIONS = ORDINALS.map((o, i) => ({ value: String(i + 1), lab
 const oneOf = <T extends string>(allowed: readonly [T, ...T[]], message: string) =>
   z.preprocess((v) => (typeof v === "string" ? v : ""), z.enum(allowed, { error: message }));
 
+/** A required DA/NE radio → boolean. */
+const yesNo = z.preprocess((v) => (v === "da" ? true : v === "ne" ? false : undefined), z.boolean({ error: "Izberite DA ali NE." }));
+
 export const enrolmentSchema = z
   .object({
     // Page 1
@@ -92,20 +95,22 @@ export const enrolmentSchema = z
     motherFirstName: fields.text("Vpišite ime matere.", 60),
     motherLastName: fields.text("Vpišite priimek matere.", 60),
     motherMaidenName: fields.optional(60),
-    // Contacts, group, consents
-    fatherEmail: fields.optionalEmail(),
-    fatherPhone: fields.optionalPhone(),
-    motherEmail: fields.optionalEmail(),
-    motherPhone: fields.optionalPhone(),
+    // Page 3: Kontaktni podatki
+    phone1: fields.optionalPhone().refine((v) => !!v, "Vpišite telefonsko številko."),
+    phone2: fields.optionalPhone(),
+    email1: fields.email(),
+    email2: fields.optionalEmail(),
+    // Group and activities (the site's own)
     groupId: z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().optional()),
     activities: fields.many(ACTIVITIES),
-    photoArchive: fields.checkbox(),
-    photoPublish: fields.checkbox(),
-    rules: fields.checkbox().refine((v) => v, "Za vpis potrdite pravila veroučne šole."),
+    // Page 4: Splošna določila
+    photoArchive: yesNo,
+    photoPublish: yesNo,
     notes: fields.optional(1000),
+    rules: yesNo.refine((v) => v, "Za vpis se morate strinjati s pravilnikom."),
   })
   .superRefine((p, ctx) => {
-    if ((p.fatherEmail || p.fatherPhone || p.fatherLastName) && !p.fatherFirstName)
+    if (p.fatherLastName && !p.fatherFirstName)
       ctx.addIssue({ code: "custom", path: ["fatherFirstName"], message: "Vpišite ime očeta." });
   });
 
@@ -114,6 +119,11 @@ type Parsed = z.output<typeof enrolmentSchema>;
 export type EnrolmentData = Partial<Parsed> & {
   fatherName?: string;
   motherName?: string;
+  /** Rows sent before "Kontaktni podatki" had a phone and an e-mail per parent. */
+  fatherEmail?: string;
+  fatherPhone?: string;
+  motherEmail?: string;
+  motherPhone?: string;
   activities?: Activity[];
 };
 
@@ -128,13 +138,13 @@ export const PARENT_FIELDS = [
   "homeParish",
   "fatherFirstName",
   "fatherLastName",
-  "fatherEmail",
-  "fatherPhone",
   "motherFirstName",
   "motherLastName",
   "motherMaidenName",
-  "motherEmail",
-  "motherPhone",
+  "phone1",
+  "phone2",
+  "email1",
+  "email2",
 ] as const;
 
 async function nextNumber(dbx: Db, year: number): Promise<string> {
@@ -183,8 +193,8 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
       }
 
       const parents = [
-        fatherName ? `Oče: ${fatherName}${[p.fatherEmail, p.fatherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}` : null,
-        `Mati: ${motherName}${p.motherMaidenName ? ` (roj. ${p.motherMaidenName})` : ""}${[p.motherEmail, p.motherPhone].filter(Boolean).map((x) => `, ${x}`).join("")}`,
+        fatherName ? `Oče: ${fatherName}` : null,
+        `Mati: ${motherName}${p.motherMaidenName ? ` (roj. ${p.motherMaidenName})` : ""}`,
       ].filter(Boolean);
       const summary: Array<[string, string | null | undefined]> = [
         ["Številka vpisa", number],
@@ -195,7 +205,8 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
         ["Zavetnik", `${p.patronSaint}, god ${p.nameDay}`],
         ["Naslov", `${p.address}, ${p.postCode} ${p.postTown}`],
         ["Župnija", p.homeParish],
-        ["E-pošta", p.email],
+        ["Telefon", [p.phone1, p.phone2].filter(Boolean).join(", ")],
+        ["E-pošta", [...new Set([p.email1, p.email2, p.email].filter(Boolean))].join(", ")],
         ["Razred", `${p.grade}.`],
         ["Skupina", group?.name],
         ["Dejavnosti", p.activities.map((a) => ACTIVITY_LABEL[a]).join(", ") || null],
@@ -203,9 +214,9 @@ export async function submitEnrolment(data: FormData | Record<string, unknown>, 
         ["Objava fotografij", p.photoPublish ? "da" : "ne"],
       ];
 
-      await mailParish(`Vpis k verouku: ${childName}, ${p.grade}. razred`, summary, [...parents, p.notes ? `\nOpomba: ${p.notes}` : ""].join("\n").trim());
+      await mailParish(`Vpis k verouku: ${childName}, ${p.grade}. razred`, summary, [...parents, p.notes ? `\nPosebnosti: ${p.notes}` : ""].join("\n").trim());
 
-      const emails = [...new Set([p.email, p.fatherEmail, p.motherEmail].filter((x): x is string => !!x))];
+      const emails = [...new Set([p.email, p.email1, p.email2].filter((x): x is string => !!x))];
       for (const to of emails) {
         await sendMail({
           to,
@@ -295,17 +306,18 @@ const CSV_COLUMNS: Array<[string, (v: EnrolmentView) => string | number | null |
   ["Župnija", (v) => v.data.homeParish],
   ["Ime očeta", (v) => v.data.fatherFirstName ?? v.data.fatherName],
   ["Priimek očeta", (v) => v.data.fatherLastName],
-  ["Oče e-pošta", (v) => v.data.fatherEmail],
-  ["Oče telefon", (v) => v.data.fatherPhone],
   ["Ime matere", (v) => v.data.motherFirstName ?? v.data.motherName],
   ["Priimek matere", (v) => v.data.motherLastName],
   ["Dekliški priimek matere", (v) => v.data.motherMaidenName],
-  ["Mati e-pošta", (v) => v.data.motherEmail],
-  ["Mati telefon", (v) => v.data.motherPhone],
+  ["Telefonska št. (1.)", (v) => v.data.phone1 ?? v.data.motherPhone ?? v.data.fatherPhone],
+  ["Telefonska št. (2.)", (v) => v.data.phone2],
+  ["E-poštni naslov (1.)", (v) => v.data.email1 ?? v.data.motherEmail ?? v.data.fatherEmail],
+  ["E-poštni naslov (2.)", (v) => v.data.email2],
   ["Dejavnosti", (v) => (v.data.activities ?? []).map((a) => ACTIVITY_LABEL[a] ?? a).join(", ")],
   ["Fotografije za arhiv", (v) => (v.data.photoArchive ? "da" : "ne")],
   ["Objava fotografij", (v) => (v.data.photoPublish ? "da" : "ne")],
-  ["Opomba", (v) => v.data.notes],
+  ["Pravilnik", (v) => (v.data.rulesAccepted ? "da" : "ne")],
+  ["Posebnosti", (v) => v.data.notes],
 ];
 
 const cell = (x: string | number | null | undefined) => {

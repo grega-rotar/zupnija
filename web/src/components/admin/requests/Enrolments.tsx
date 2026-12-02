@@ -16,6 +16,8 @@ export type EnrolmentRow = {
   /** "nov vpis", "že vpisan", "sprememba podatkov"; null on older rows. */
   status: string | null;
   parents: { who: "Oče" | "Mati"; name: string; contact: string }[];
+  /** Kontaktni podatki: the phones and e-mails, comma-separated. */
+  contact: string;
   activities: string[];
   photoArchive: boolean;
   photoPublish: boolean;
@@ -79,6 +81,7 @@ export function Enrolments({ rows, open, year }: { rows: EnrolmentRow[]; open: b
                       {p.contact ? `, ${p.contact}` : ""}
                     </span>
                   ))}
+                  {r.contact ? <span>{r.contact}</span> : null}
                 </div>
                 <div className={s.facts}>
                   <Consent on={r.photoArchive} label="Arhiv fotografij" />

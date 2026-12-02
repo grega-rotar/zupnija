@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { buttonClassName } from "@/components/ui/primitives";
 import { enrolAction } from "@/lib/forms/submit";
+import { RULES, RULES_INTRO, RULES_TITLE } from "@/lib/verouk/rules";
 import type { FormResult } from "@/lib/forms/public";
 import { CheckField, errorOf, Fieldset, FormError, FormSuccess, Honeypot, RadioField, SelectField, TextField, valueOf, valuesOf } from "./kit";
 
@@ -19,6 +20,10 @@ const STATUSES = [
   { value: "ne", label: "NE, tokrat otroka vpisujem prvič" },
   { value: "sprememba", label: "Otrok je že vpisan, vendar želim spremeniti določene podatke." },
 ];
+const YES_NO = [
+  { value: "da", label: "DA" },
+  { value: "ne", label: "NE" },
+];
 const SEXES = [
   { value: "decek", label: "Deček" },
   { value: "deklica", label: "Deklica" },
@@ -28,14 +33,13 @@ const SEXES = [
  * The Verouk enrolment (US-006). After a successful submit, "Dodaj še enega
  * otroka" opens a fresh form with the parents' fields already filled in.
  */
-export function EnrolmentForm({ groups, rulesHref }: { groups: EnrolmentGroup[]; rulesHref?: string | null }) {
+export function EnrolmentForm({ groups }: { groups: EnrolmentGroup[] }) {
   const [round, setRound] = useState(0);
   const [seed, setSeed] = useState<Record<string, string>>({});
   return (
     <Round
       key={round}
       groups={groups}
-      rulesHref={rulesHref}
       seed={seed}
       onAnother={(values) => {
         setSeed(values);
@@ -47,12 +51,10 @@ export function EnrolmentForm({ groups, rulesHref }: { groups: EnrolmentGroup[];
 
 function Round({
   groups,
-  rulesHref,
   seed,
   onAnother,
 }: {
   groups: EnrolmentGroup[];
-  rulesHref?: string | null;
   seed: Record<string, string>;
   onAnother: (values: Record<string, string>) => void;
 }) {
@@ -115,17 +117,17 @@ function Round({
             </div>
           </Fieldset>
 
-          <Fieldset legend="Kontakt staršev" sub="Na vsak vpisan e-poštni naslov pošljemo potrdilo.">
+          <Fieldset legend="Kontaktni podatki">
             <div className="grid gap-5 sm:grid-cols-2">
-              <TextField {...f("fatherEmail")} label="E-pošta očeta" type="email" inputMode="email" autoComplete="off" />
-              <TextField {...f("fatherPhone")} label="Telefon očeta" type="tel" inputMode="tel" autoComplete="off" />
-              <TextField {...f("motherEmail")} label="E-pošta matere" type="email" inputMode="email" autoComplete="off" />
-              <TextField {...f("motherPhone")} label="Telefon matere" type="tel" inputMode="tel" autoComplete="off" />
+              <TextField {...f("phone1")} label="Telefonska št. (1.)" required type="tel" inputMode="tel" autoComplete="tel" />
+              <TextField {...f("phone2")} label="Telefonska št. (2.)" type="tel" inputMode="tel" autoComplete="off" />
+              <TextField {...f("email1")} label="E-poštni naslov (1.)" required type="email" inputMode="email" autoComplete="email" />
+              <TextField {...f("email2")} label="E-poštni naslov (2.)" type="email" inputMode="email" autoComplete="off" />
             </div>
           </Fieldset>
 
-          {groups.length ? (
-            <Fieldset legend="Skupina">
+          <Fieldset legend={groups.length ? "Skupina in dejavnosti" : "Dejavnosti"}>
+            {groups.length ? (
               <SelectField
                 {...f("groupId")}
                 label="Skupina verouka"
@@ -133,10 +135,7 @@ function Round({
                 options={groups.map((g) => ({ value: String(g.id), label: g.name }))}
                 placeholder="Izberite skupino"
               />
-            </Fieldset>
-          ) : null}
-
-          <Fieldset legend="Dejavnosti in soglasja">
+            ) : null}
             <div role="group" aria-labelledby={`${id}-acts`}>
               <p id={`${id}-acts`} className="mb-1.5 text-small font-medium text-ink">
                 Otrok bi rad sodeloval tudi pri <span className="font-normal text-ink-3">(neobvezno)</span>
@@ -147,28 +146,38 @@ function Round({
                 ))}
               </div>
             </div>
-            <CheckField id={`${id}-photoArchive`} name="photoArchive" label="Fotografije otroka pri verouku smemo hraniti v župnijskem arhivu." defaultChecked={v("photoArchive") === "on"} />
-            <CheckField id={`${id}-photoPublish`} name="photoPublish" label="Fotografije otroka smemo objaviti na spletni strani in v oznanilih." defaultChecked={v("photoPublish") === "on"} />
-            <CheckField
-              id={`${id}-rules`}
-              name="rules"
-              error={err("rules")}
-              defaultChecked={v("rules") === "on"}
-              label={
-                <>
-                  Poznam in sprejemam{" "}
-                  {rulesHref ? (
-                    <a href={rulesHref} className="font-medium text-gold-ink underline underline-offset-2" target="_blank" rel="noopener noreferrer">
-                      pravila veroučne šole
-                    </a>
-                  ) : (
-                    "pravila veroučne šole"
-                  )}
-                  .
-                </>
-              }
+          </Fieldset>
+
+          <Fieldset legend="Splošna določila">
+            <RadioField
+              {...f("photoArchive")}
+              label="Soglašate, da se vašega otroka na dejavnostih, povezanih z župnijskim veroukom, lahko fotografira za namen arhiva Župnije Pirniče?"
+              required
+              options={YES_NO}
             />
-            <TextField {...f("notes")} label="Opomba" rows={3} hint="Npr. alergije ali kaj, kar naj katehist ve." />
+            <RadioField
+              {...f("photoPublish")}
+              label="Soglašate, da se fotografije vašega otroka lahko objavi na spletni strani Župnije Pirniče, v župnijski cerkvi ali v župnijskih tiskanih medijih?"
+              required
+              options={YES_NO}
+            />
+            <TextField
+              {...f("notes")}
+              label="Ali ima otrok kakšne učne ali druge posebnosti, za katere je dobro, da jih poznamo? Prosimo, na kratko jih opišite."
+              rows={3}
+            />
+            <section aria-labelledby={`${id}-rules`} className="rounded-md bg-paper-2 p-5 text-small text-ink-2">
+              <h3 id={`${id}-rules`} className="font-bold text-ink">
+                {RULES_TITLE}
+              </h3>
+              <p className="mt-1 font-medium text-ink">{RULES_INTRO}</p>
+              <ol className="mt-3 list-decimal space-y-1.5 pl-5">
+                {RULES.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ol>
+            </section>
+            <RadioField {...f("rules")} label="Se strinjate z navedenim pravilnikom?" required options={YES_NO} />
           </Fieldset>
         </>
       )}

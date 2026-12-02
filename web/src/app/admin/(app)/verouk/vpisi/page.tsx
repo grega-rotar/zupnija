@@ -17,6 +17,7 @@ export default async function VpisiPage() {
     const parents: EnrolmentRow["parents"] = [];
     if (d.fatherName) parents.push({ who: "Oče", name: d.fatherName, contact: [d.fatherPhone, d.fatherEmail].filter(Boolean).join(", ") });
     if (d.motherName) parents.push({ who: "Mati", name: d.motherMaidenName ? `${d.motherName}, roj. ${d.motherMaidenName}` : d.motherName, contact: [d.motherPhone, d.motherEmail].filter(Boolean).join(", ") });
+    const contact = [d.phone1, d.phone2, d.email1, d.email2].filter(Boolean).join(", ");
     return {
       id: e.id,
       number: e.number,
@@ -25,6 +26,7 @@ export default async function VpisiPage() {
       group: e.group,
       status: d.status ? STATUS_SHORT[d.status] : null,
       parents,
+      contact,
       activities: (d.activities ?? []).map((a) => ACTIVITY_LABEL[a] ?? a),
       photoArchive: !!d.photoArchive,
       photoPublish: !!d.photoPublish,

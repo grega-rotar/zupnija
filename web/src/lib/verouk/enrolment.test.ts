@@ -20,13 +20,13 @@ const valid = () => ({
   sex: "decek",
   fatherFirstName: "Marko",
   fatherLastName: "Kralj",
-  fatherEmail: "marko@example.com",
-  fatherPhone: "041 111 222",
   motherFirstName: "Ana",
   motherLastName: "Kralj",
   motherMaidenName: "Novak",
-  motherEmail: "ana@example.com",
-  motherPhone: "041 123 456",
+  phone1: "041 123 456",
+  phone2: "041 111 222",
+  email1: "ana@example.com",
+  email2: "marko@example.com",
   childFirstName: "Žiga",
   childLastName: "Kralj",
   birthDate: "2017-03-14",
@@ -42,9 +42,9 @@ const valid = () => ({
   grade: "4",
   groupId: String(s.groups.g46),
   activities: ["ministranti", "skavti"],
-  photoArchive: "on",
-  photoPublish: "",
-  rules: "on",
+  photoArchive: "da",
+  photoPublish: "ne",
+  rules: "da",
 });
 
 describe("Verouk enrolment (US-006)", () => {
@@ -71,11 +71,11 @@ describe("Verouk enrolment (US-006)", () => {
       homeParish: "Pirniče",
       motherMaidenName: "Novak",
       fatherName: "Marko Kralj",
-      fatherEmail: "marko@example.com",
-      fatherPhone: "041 111 222",
       motherName: "Ana Kralj",
-      motherEmail: "ana@example.com",
-      motherPhone: "041 123 456",
+      phone1: "041 123 456",
+      phone2: "041 111 222",
+      email1: "ana@example.com",
+      email2: "marko@example.com",
       childFirstName: "Žiga",
       childLastName: "Kralj",
       birthDate: "2017-03-14",
@@ -107,11 +107,11 @@ describe("Verouk enrolment (US-006)", () => {
 
   it("keeps the parents for 'Dodaj še enega otroka' and works without the father", async () => {
     const r = await submitEnrolment(valid(), { ip: "1.1.1.1" });
-    expect(r.ok && r.values).toMatchObject({ fatherFirstName: "Marko", motherEmail: "ana@example.com", address: "Cesta v Zbilje 1", postCode: "1215" });
+    expect(r.ok && r.values).toMatchObject({ fatherFirstName: "Marko", email1: "ana@example.com", address: "Cesta v Zbilje 1", postCode: "1215" });
     expect(r.ok && r.values && "childFirstName" in r.values).toBe(false);
 
     clearDevOutbox();
-    const one = { ...valid(), fatherFirstName: "", fatherLastName: "", fatherEmail: "", fatherPhone: "" };
+    const one = { ...valid(), fatherFirstName: "", fatherLastName: "", phone2: "", email2: "" };
     expect((await submitEnrolment(one, { ip: "1.1.1.1" })).ok).toBe(true);
     expect(devOutbox().map((m) => m.to).sort()).toEqual(["ana@example.com", PARISH]);
   });
@@ -121,11 +121,11 @@ describe("Verouk enrolment (US-006)", () => {
     expect(r).toMatchObject({ ok: false, fieldErrors: { childFirstName: "Vpišite ime otroka." } });
     const future = await submitEnrolment({ ...valid(), birthDate: "2027-01-01" }, { ip: "1.1.1.1" });
     expect(future).toMatchObject({ ok: false, fieldErrors: { birthDate: "Datum rojstva ni pravilen." } });
-    const rules = await submitEnrolment({ ...valid(), rules: "" }, { ip: "1.1.1.1" });
-    expect(rules).toMatchObject({ ok: false, fieldErrors: { rules: "Za vpis potrdite pravila veroučne šole." } });
+    const rules = await submitEnrolment({ ...valid(), rules: "ne" }, { ip: "1.1.1.1" });
+    expect(rules).toMatchObject({ ok: false, fieldErrors: { rules: "Za vpis se morate strinjati s pravilnikom." } });
     const noMother = await submitEnrolment({ ...valid(), motherFirstName: "", motherLastName: "" }, { ip: "1.1.1.1" });
     expect(noMother).toMatchObject({ ok: false, fieldErrors: { motherFirstName: "Vpišite ime matere.", motherLastName: "Vpišite priimek matere." } });
-    const google = await submitEnrolment({ ...valid(), email: "", status: "", sex: "", baptismDate: "", baptismParish: "", patronSaint: "", nameDay: "", postCode: "", postTown: "", homeParish: "" }, { ip: "1.1.1.1" });
+    const google = await submitEnrolment({ ...valid(), email: "", status: "", sex: "", baptismDate: "", baptismParish: "", patronSaint: "", nameDay: "", postCode: "", postTown: "", homeParish: "", phone1: "", email1: "", photoArchive: "", photoPublish: "" }, { ip: "1.1.1.1" });
     expect(google).toMatchObject({
       ok: false,
       fieldErrors: {
@@ -139,6 +139,10 @@ describe("Verouk enrolment (US-006)", () => {
         postCode: "Vpišite poštno številko.",
         postTown: "Vpišite pošto.",
         homeParish: "Vpišite, iz katere župnije prihaja otrok.",
+        phone1: "Vpišite telefonsko številko.",
+        email1: "Vpišite veljaven e-poštni naslov.",
+        photoArchive: "Izberite DA ali NE.",
+        photoPublish: "Izberite DA ali NE.",
       },
     });
     expect(await rows()).toHaveLength(0);
