@@ -342,6 +342,8 @@ export const events = pgTable(
     place: text("place").notNull(),
     description: text("description").notNull().default(""),
     onFrontPage: boolean("on_front_page").notNull().default(false),
+    /** The seasonal calendar it belongs to on /koledar (US-010): "advent" | "oratorij"; null = none. */
+    season: text("season"),
     /** The Sanity slug of an imported event, so old /dogodki/<slug> links still resolve. */
     legacySlug: text("legacy_slug").unique(),
     /** The bulletin this event was read from (publish creates it). */

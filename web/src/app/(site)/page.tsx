@@ -4,6 +4,7 @@ import { getCurrentBulletin } from "@/lib/data/bulletins";
 import { getHomeEvents, getUpcomingEvents } from "@/lib/data/events";
 import { getTodayBlock } from "@/lib/data/today";
 import { getLiturgicalDay } from "@/lib/liturgy/day";
+import { seasonsNow } from "@/lib/koledar/data";
 import { buildMetadata } from "@/lib/seo";
 import { routes } from "@/lib/routes";
 import { HomeHero } from "@/components/home/HomeHero";
@@ -41,13 +42,13 @@ export default async function HomePage() {
     getChurches(),
     getHomeArticles(),
   ]);
-  const liturgy = await getLiturgicalDay(block.date);
+  const [liturgy, seasons] = await Promise.all([getLiturgicalDay(block.date), seasonsNow(block.date)]);
   const parishName = settings?.name || "Župnija Pirniče";
 
   return (
     <div className={s.root}>
       <HomeHero home={home} parishName={parishName} block={block} />
-      <ThisWeek date={block.date} liturgy={liturgy} event={featured[0] ?? upcoming[0] ?? null} bulletin={bulletin} week={week} />
+      <ThisWeek date={block.date} liturgy={liturgy} event={featured[0] ?? upcoming[0] ?? null} bulletin={bulletin} week={week} seasons={seasons} />
       <News articles={articles} />
       <PrayerBand />
       <Churches churches={churches} />

@@ -42,6 +42,15 @@ export const routes = {
   contact: "/kontakt",
   donate: "/daruj",
   calendarFeed: "/koledar.ics",
+  /** The pastoral year's calendar (US-010): ?leto=2026-27, ?sezona=advent|oratorij. */
+  koledar: "/koledar",
+  koledarOf: (leto?: string, sezona?: string | null) => {
+    const q = new URLSearchParams();
+    if (leto) q.set("leto", leto);
+    if (sezona) q.set("sezona", sezona);
+    const qs = q.toString();
+    return qs ? `/koledar?${qs}` : "/koledar";
+  },
   search: "/iskanje",
   /** "Izjava o varstvu osebnih podatkov" (ZUP-18): the page document with slug "zasebnost". */
   privacy: "/zasebnost",
@@ -105,6 +114,7 @@ export const navigation: NavItem[] = [
     href: routes.events,
     children: [
       { label: "Dogodki", href: routes.events, description: "Kaj se pripravlja" },
+      { label: "Letni koledar", href: routes.koledar, description: "September–avgust" },
       { label: "Novice", href: routes.news, description: "Iz življenja župnije" },
       { label: "Galerije", href: routes.galleries, description: "Fotografije" },
       { label: "Mašni nameni", href: routes.intentions, description: "Po dnevih" },

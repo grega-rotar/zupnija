@@ -6,6 +6,7 @@ import type { LiturgicalDay } from "@/lib/liturgy/day";
 import { hozanaUrl } from "@/lib/liturgy/hozana";
 import { dateOf, formatDayHeading, formatMonthShort, formatTime, timeOf, WEEKDAY_LABEL, weekdayOf, type IsoDate } from "@/lib/dates";
 import { routes } from "@/lib/routes";
+import { SEASON_CALENDAR, type EventSeason } from "@/lib/koledar/pastoral-year";
 import { cn } from "@/lib/utils";
 import { Arrow } from "./Arrow";
 import s from "./home.module.css";
@@ -16,10 +17,12 @@ type Props = {
   event: PublicEvent | null;
   bulletin: PublicBulletinWithEvents | null;
   week: WeekAheadDay[];
+  /** Seasonal calendars running now (US-010: in Advent, "Adventni koledar"). */
+  seasons?: EventSeason[];
 };
 
 /** "Ta teden v župniji": the liturgical day, the next event, the bulletin and the Masses until Sunday (US-003, US-004). */
-export function ThisWeek({ date, liturgy, event, bulletin, week }: Props) {
+export function ThisWeek({ date, liturgy, event, bulletin, week, seasons = [] }: Props) {
   return (
     <section className={cn(s.wrap, s.sec)} aria-labelledby="teden-h">
       <div className={cn(s.open, s.reveal)} data-reveal>
@@ -27,6 +30,13 @@ export function ThisWeek({ date, liturgy, event, bulletin, week }: Props) {
           Ta teden v župniji
         </h2>
         <p className={s.subl}>Bogoslužni dan, naslednji dogodek, oznanila in svete maše do nedelje.</p>
+        {seasons.map((x) => (
+          <p key={x} className={s.subl}>
+            <Link className={s.more} href={routes.koledarOf(undefined, x)}>
+              {SEASON_CALENDAR[x]} <Arrow />
+            </Link>
+          </p>
+        ))}
       </div>
       <div className={s.bento}>
         <LiturgyTile date={date} liturgy={liturgy} />

@@ -12,9 +12,11 @@ import { ParishLogo } from "@/components/ui/ParishLogo";
 import crest from "./nadskofija-ljubljana.png";
 import { parishName } from "@/lib/site/name";
 
-const more = [
+/** The footer's "Več" column. */
+export const FOOTER_LINKS = [
   { label: "Svete maše", href: routes.masses },
   { label: "Mašni nameni", href: routes.intentions },
+  { label: "Letni koledar", href: routes.koledar },
   { label: "Novice", href: routes.news },
   { label: "Dokumenti", href: routes.documents },
 ];
@@ -118,7 +120,7 @@ export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null })
               </Link>
             </li>
             <PrayerFooterLink className={link} />
-            {more.map((l) => (
+            {FOOTER_LINKS.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className={link}>
                   {l.label}

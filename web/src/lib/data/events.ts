@@ -16,8 +16,10 @@ import type { EventCardData } from "@/components/events/EventCard";
 import { cached, ljubljanaIso } from "./cache";
 import { textBlocks, type TextBlock } from "./text";
 import { withoutBirma } from "@/lib/sacraments/birma";
+import { isSeason, type EventSeason } from "@/lib/koledar/pastoral-year";
 
-export type PublicEvent = EventCardData;
+/** An event card, plus its seasonal calendar on /koledar (US-010). */
+export type PublicEvent = EventCardData & { season?: EventSeason | null };
 
 /** One event page. The fields Sanity events had and the editor doesn't (image, church, organizer …) are null. */
 export type PublicEventDetail = PublicEvent & {
@@ -56,6 +58,7 @@ function toCard(r: Row): PublicEvent {
     category: null,
     summary: r.description.trim() ? truncate(r.description.trim().replace(/\s+/g, " "), 160) : null,
     featured: r.onFrontPage,
+    season: isSeason(r.season) ? r.season : null,
     locationName: r.place || null,
     church: null,
     image: null,

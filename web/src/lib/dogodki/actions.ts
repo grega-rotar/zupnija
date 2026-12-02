@@ -9,6 +9,7 @@ import { db as defaultDb, schema, type Db, type Tx } from "@/db";
 import { defineAction, perform } from "@/lib/admin/engine";
 import { ForbiddenError, UserError } from "@/lib/admin/errors";
 import type { Actor } from "@/lib/admin/sections";
+import { EVENT_SEASONS } from "@/lib/koledar/pastoral-year";
 
 const e = schema.events;
 const WHEN = "Izberite datum in uro.";
@@ -31,6 +32,8 @@ export const eventSaveSchema = z.object({
   place: z.string({ error: "Izberite kraj." }).trim().min(1, "Izberite kraj.").max(200, "Največ 200 znakov."),
   description: z.string().trim().max(2000, "Največ 2000 znakov.").optional(),
   onFrontPage: z.boolean().optional(),
+  /** The seasonal calendar on /koledar (US-010); omitted = none. */
+  season: z.enum(EVENT_SEASONS, { error: "Izberite advent ali oratorij." }).nullish(),
 });
 export type EventSavePayload = z.input<typeof eventSaveSchema>;
 
@@ -51,6 +54,7 @@ export const saveEventAction = defineAction({
       place: p.place,
       description: p.description ?? "",
       onFrontPage: p.onFrontPage ?? false,
+      season: p.season ?? null,
     };
     return p.id ? track.update("events", p.id, values) : track.insert("events", { ...values, createdBy: requestedBy });
   },

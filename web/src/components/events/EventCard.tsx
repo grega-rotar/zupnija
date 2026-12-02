@@ -4,7 +4,7 @@ import { dateOf, formatDayNumber, formatMonthShort, formatTime, formatWeekdaySho
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { SanityImage, hasImage, ImagePlaceholder } from "@/components/sanity/SanityImage";
-import { EmptyState, tile, tileHover } from "@/components/ui/primitives";
+import { EmptyState, Tag, tile, tileHover } from "@/components/ui/primitives";
 
 export type EventCardData = UPCOMING_EVENTS_QUERY_RESULT[number];
 
@@ -37,8 +37,8 @@ function whereLine(event: EventCardData): string | null {
   return event.church?.shortName ?? event.locationName ?? null;
 }
 
-/** One event as a row inside a tile list (`EventList`). Image optional; layout holds without it. */
-export function EventRow({ event }: { event: EventCardData }) {
+/** One event as a row inside a tile list (`EventList`). Image optional; layout holds without it. `badge`: e.g. the season on /koledar. */
+export function EventRow({ event, badge, compact }: { event: EventCardData; badge?: string | null; compact?: boolean }) {
   const where = whereLine(event);
   return (
     <li>
@@ -48,14 +48,21 @@ export function EventRow({ event }: { event: EventCardData }) {
       >
         <DateLeaf start={event.start} end={event.end} />
         <div className="min-w-0">
-          <h3 className="text-h4">{event.title}</h3>
+          <h3 className="text-h4">
+            {event.title}
+            {badge ? (
+              <Tag tone="gold" className="ml-2 h-6 align-[0.15em] text-[0.75rem]">
+                {badge}
+              </Tag>
+            ) : null}
+          </h3>
           <p className="mt-1 text-small text-ink-2">
             <span className="tnum">{whenLine(event)}</span>
             {where ? <span> · {where}</span> : null}
           </p>
-          {event.summary ? <p className="mt-1.5 hidden text-small text-ink-3 sm:block">{event.summary}</p> : null}
+          {event.summary && !compact ? <p className="mt-1.5 hidden text-small text-ink-3 sm:block">{event.summary}</p> : null}
         </div>
-        {hasImage(event.image) ? (
+        {hasImage(event.image) && !compact ? (
           <SanityImage image={event.image} aspect={4 / 3} sizes="9rem" maxWidth={360} decorative className="hidden w-36 overflow-hidden rounded-md sm:block" imgClassName="saturate-[.7]" />
         ) : null}
       </Link>

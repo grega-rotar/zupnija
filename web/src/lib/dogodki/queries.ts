@@ -28,6 +28,8 @@ export type EventItem = {
   place: string;
   description: string;
   onFrontPage: boolean;
+  /** The seasonal calendar on /koledar (US-010). */
+  season: "advent" | "oratorij" | null;
   /** Set when a helper's change waits for the owner; the fields above then show the proposal. */
   pending: EventPending | null;
 };
@@ -48,6 +50,7 @@ const fromRow = (r: EventRow): EventItem => ({
   place: r.place,
   description: r.description,
   onFrontPage: r.onFrontPage,
+  season: r.season === "advent" || r.season === "oratorij" ? r.season : null,
   pending: null,
 });
 
@@ -72,6 +75,7 @@ function applyPending(item: EventItem | null, cr: Awaited<ReturnType<typeof pend
     place: p.place,
     description: p.description ?? "",
     onFrontPage: p.onFrontPage ?? false,
+    season: p.season ?? null,
     pending: { changeRequestId: cr.id, isNew: !p.id, by: cr.createdBy, byName: cr.byName, at: cr.createdAt },
   };
 }

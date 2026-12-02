@@ -25,7 +25,7 @@ async function pendingProposal(id: number | undefined) {
 }
 
 type Saved = ReturnType<typeof eventSaveSchema.parse>;
-const norm = (p: Saved) => [p.id ?? null, p.title, p.date, p.time, p.place, p.description ?? "", p.onFrontPage ?? false];
+const norm = (p: Saved) => [p.id ?? null, p.title, p.date, p.time, p.place, p.description ?? "", p.onFrontPage ?? false, p.season ?? null];
 const same = (a: Saved, b: Saved) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 
 /**
@@ -78,6 +78,17 @@ export async function deleteEventFromPanel(input: { id: number | null; proposal?
     }
     if (cr) await reject(actor, cr.id);
     return { historyId };
+  });
+  if (res.ok) refresh();
+  return res;
+}
+
+/** "Letni koledar (PDF)" on Dogodki (US-010): calendar.setPdf for a pastoral year; fileId null takes it off. */
+export async function setCalendarPdf(year: string, fileId: string | null): Promise<ActionResult<EventSaved>> {
+  const res = await toResult(async (): Promise<EventSaved> => {
+    const actor = await requireArea("dogodki");
+    const out = await perform(actor, "calendar.setPdf", { year, fileId });
+    return out.status === "applied" ? { status: "applied", historyId: out.historyId } : { status: "pending" };
   });
   if (res.ok) refresh();
   return res;
