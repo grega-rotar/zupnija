@@ -14,6 +14,7 @@ import { ScheduleTable } from "@/components/masses/ScheduleTable";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Breadcrumbs, Container, JsonLdScript, Section, SectionHeading, TextLink, tile } from "@/components/ui/primitives";
 import { DayLeaf, MassRow, dayLines } from "@/components/masses/MassList";
+import { parishName } from "@/lib/site/name";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -59,7 +60,7 @@ export default async function ChurchPage({ params }: Props) {
       ? { address: { "@type": "PostalAddress", streetAddress: addr?.street ?? undefined, postalCode: addr?.postalCode ?? undefined, addressLocality: addr?.city ?? undefined, addressCountry: "SI" } }
       : {}),
     ...(church.location ? { geo: { "@type": "GeoCoordinates", latitude: church.location.lat, longitude: church.location.lng } } : {}),
-    ...(settings?.name ? { parentOrganization: { "@type": "Organization", name: settings.name } } : {}),
+    parentOrganization: { "@type": "Organization", name: parishName(settings?.name) },
   };
 
   return (

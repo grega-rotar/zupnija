@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { eventIcsPath, eventToCal } from "@/lib/calendar/feed";
 import { AddToCalendar } from "@/components/share/AddToCalendar";
 import { Share } from "@/components/share/Share";
+import { parishName } from "@/lib/site/name";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -53,7 +54,7 @@ export default async function EventPage({ params }: Props) {
     url: absoluteUrl(routes.event(event.slug), settings),
     ...(event.summary ? { description: event.summary } : {}),
     ...(where ? { location: { "@type": "Place", name: where } } : {}),
-    organizer: { "@type": "Organization", name: settings?.name ?? "Župnija Pirniče" },
+    organizer: { "@type": "Organization", name: parishName(settings?.name) },
   };
 
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { urlFor } from "@/sanity/image";
 import type { SETTINGS_QUERY_RESULT } from "@/sanity/types.generated";
+import { parishName } from "@/lib/site/name";
 
 type SeoImage = { asset?: { _id: string; url: string } | null } | null | undefined;
 
@@ -56,7 +57,7 @@ export function buildMetadata({
   type = "website",
   publishedTime,
 }: BuildMetadataInput): Metadata {
-  const siteName = settings?.name || "Župnija Pirniče";
+  const siteName = parishName(settings?.name);
   const pageTitle = seo?.title || title || null;
   const fullTitle = pageTitle ? `${pageTitle} · ${siteName}` : settings?.seo?.title || siteName;
   const desc = seo?.description || description || settings?.seo?.description || settings?.tagline || undefined;
@@ -96,7 +97,7 @@ export function organizationJsonLd(settings: SETTINGS_QUERY_RESULT | null): Json
   return {
     "@context": "https://schema.org",
     "@type": "Church",
-    name: settings?.name || "Župnija Pirniče",
+    name: parishName(settings?.name),
     url: base,
     ...(settings?.email ? { email: settings.email } : {}),
     ...(settings?.phone ? { telephone: settings.phone } : {}),

@@ -10,6 +10,7 @@ import { PrayerFooterLink } from "@/components/home/PrayerLink";
 import { WEEKDAY_LABEL, type Weekday, formatTime } from "@/lib/dates";
 import { ParishLogo } from "@/components/ui/ParishLogo";
 import crest from "./nadskofija-ljubljana.png";
+import { parishName } from "@/lib/site/name";
 
 const more = [
   { label: "Svete maše", href: routes.masses },
@@ -25,7 +26,7 @@ const link = "underline-offset-4 hover:text-ink hover:underline";
  * four columns (the parish, office hours, contact, more) and a legal line.
  */
 export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null }) {
-  const name = settings?.name || "Župnija Pirniče";
+  const name = parishName(settings?.name);
   const address = settings?.address;
   const lines = [address?.street, [address?.postalCode, address?.city].filter(Boolean).join(" ")].filter(Boolean);
   const year = today().slice(0, 4);
@@ -36,7 +37,6 @@ export function Footer({ settings }: { settings: SETTINGS_QUERY_RESULT | null })
         <Link href={routes.home} className="inline-flex min-h-11 items-center gap-2.5 text-[17px] font-bold tracking-[-0.025em] text-ink">
           <ParishLogo size={24} />
           {name}
-          <span className="ml-0.5 hidden font-medium text-ink-3 md:inline">pod Šmarno goro</span>
         </Link>
         <Link
           href={`${routes.home}#darovi`}

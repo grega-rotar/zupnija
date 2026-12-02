@@ -13,6 +13,7 @@ import { EventRow } from "@/components/events/EventCard";
 import { Share } from "@/components/share/Share";
 import { Breadcrumbs, Container, JsonLdScript, Section, SectionHeading, tile } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { parishName } from "@/lib/site/name";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -45,8 +46,8 @@ export default async function ArticlePage({ params }: Props) {
     datePublished: article.publishedAt,
     url: absoluteUrl(routes.article(slug), settings),
     ...(hasImage(article.image) ? { image: [urlFor(article.image).width(1200).height(630).fit("crop").url()] } : {}),
-    author: { "@type": article.author ? "Person" : "Organization", name: article.author?.name ?? settings?.name ?? "Župnija Pirniče" },
-    publisher: { "@type": "Organization", name: settings?.name ?? "Župnija Pirniče" },
+    author: { "@type": article.author ? "Person" : "Organization", name: article.author?.name ?? parishName(settings?.name) },
+    publisher: { "@type": "Organization", name: parishName(settings?.name) },
   };
 
   return (

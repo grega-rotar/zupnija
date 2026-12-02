@@ -8,10 +8,11 @@ import { UrgentBanner } from "@/components/layout/UrgentBanner";
 import { JsonLdScript } from "@/components/ui/primitives";
 import { fontVariables } from "@/lib/fonts";
 import "../globals.css";
+import { parishName } from "@/lib/site/name";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
-  const name = settings?.name || "Župnija Pirniče";
+  const name = parishName(settings?.name);
   return {
     metadataBase: new URL(siteUrl(settings)),
     title: settings?.seo?.title || name,
@@ -51,14 +52,14 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [settings, urgent] = await Promise.all([getSettings(), getUrgentAnnouncements()]);
-  const parishName = settings?.name || "Župnija Pirniče";
+  const name = parishName(settings?.name);
 
   return (
     <html lang="sl" className={`site ${fontVariables} h-full`}>
       <body className="flex min-h-full flex-col">
         <SkipLink />
         <UrgentBanner items={urgent} />
-        <Header parishName={parishName} />
+        <Header parishName={name} />
         <main id="vsebina" className="flex-1">
           {children}
         </main>

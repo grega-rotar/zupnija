@@ -13,6 +13,7 @@ import { INTENTION_PREFIX, type Mass } from "@/lib/masses";
 import { absoluteUrl } from "@/lib/seo";
 import { routes } from "@/lib/routes";
 import { calendarIcs, type CalEvent } from "./ics";
+import { parishName } from "@/lib/site/name";
 
 /** The feed's window (US-010): events from 30 days ago to 180 ahead, Masses for the next 60 days. */
 export const FEED_EVENTS_BACK = 30;
@@ -64,7 +65,7 @@ export async function feedEntries(settings: SETTINGS_QUERY_RESULT | null): Promi
 
 /** The /koledar.ics feed. */
 export async function feedIcs(settings: SETTINGS_QUERY_RESULT | null, now?: Date): Promise<string> {
-  return calendarIcs(await feedEntries(settings), { name: settings?.name || "Župnija Pirniče", now });
+  return calendarIcs(await feedEntries(settings), { name: parishName(settings?.name), now });
 }
 
 /** Response headers of every .ics route. */

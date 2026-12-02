@@ -1,4 +1,5 @@
 import "server-only";
+import { mailFrom } from "@/lib/site/name";
 
 /**
  * Outbound e-mail boundary: contact-form messages to the parish and the
@@ -21,7 +22,7 @@ export type SendResult = { ok: true; delivered: boolean } | { ok: false; error: 
 
 export async function sendContactMessage(to: string, msg: ContactMessage): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.CONTACT_FROM_EMAIL || "spletna-stran@zupnija-pirnice.si";
+  const from = mailFrom();
 
   const subject = `[Spletna stran] ${msg.subject?.trim() || "Sporočilo s spletnega obrazca"}`;
   const text = [
@@ -85,7 +86,7 @@ export function clearDevOutbox(): void {
 
 export async function sendMail(mail: OutgoingMail): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.CONTACT_FROM_EMAIL || "spletna-stran@zupnija-pirnice.si";
+  const from = mailFrom();
 
   if (!apiKey) {
     keep(mail);
