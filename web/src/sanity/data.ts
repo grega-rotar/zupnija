@@ -8,6 +8,7 @@ import * as events from "@/lib/data/events";
 import * as masses from "@/lib/data/masses";
 import * as read from "@/lib/content/read";
 import type { CURRENT_SCHEDULES_QUERY_RESULT } from "./types.generated";
+import { withoutBirma } from "@/lib/sacraments/birma";
 
 /**
  * The website's data layer. Pages call these functions and never build
@@ -270,7 +271,8 @@ export async function search(term: string) {
   if (cleaned.length < 2) return [];
   // Like GROQ `match`: words; a trailing wildcard finds prefixes.
   const words = cleaned.split(/\s+/).map((w) => `${w}*`);
-  return read.readSearch(await store(), words);
+  // Birma hits only while "Birma letos" is on (US-009).
+  return withoutBirma(read.readSearch(await store(), words), (h) => `${h.title ?? ""} ${h.summary ?? ""}`);
 }
 
 export async function getSitemapEntries() {

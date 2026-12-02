@@ -46,6 +46,8 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
     "Publish a bulletin (oznanila) whose draft was read in the editor. Every flagged intention or event needs a resolution: resolutions = { <item id>: <chosen option or corrected value> }. Read the draft with get_bulletin first. A whole month goes live (public + e-mailed) at 06:00 on the last Sunday of the month before; now: true publishes it at once (»Objavi takoj«). A week goes live at once.",
   "bulletin.setGoLive":
     "Set when a published bulletin becomes public and is e-mailed to monthly subscribers. A month goes live by default at 06:00 Europe/Ljubljana on the last Sunday of the month before it (get_overview bulletins[].goLiveAt). at = ISO date-time with offset, e.g. 2026-12-27T06:00:00+01:00; at null or omitted = »Objavi takoj« (now: public and mailed at once, mailed only once ever).",
+  "settings.birma":
+    "Switch »Birma letos« on (on: true) in a year with birma, off otherwise (default off). While off, nothing about birma is public (the Birma tab, birma events, birma search hits, the birma Verouk group); the content stays in the editor. get_overview birmaThisYear shows the current value.",
   "settings.readingHints": "Replace the instructions the bulletin reader follows (owner only). Plain Slovenian text; empty = no hints.",
   "person.invite": "Invite a new helper by e-mail (owner only). sections: mase, oznanila, dogodki, verouk, vsebina, zupnija. requiresApproval true = the priest approves their changes. Sends the invitation e-mail.",
   "person.update": "Change a helper's access (owner only): the complete new list of sections and whether the priest approves their changes.",

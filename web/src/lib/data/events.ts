@@ -15,6 +15,7 @@ import { truncate } from "@/lib/utils";
 import type { EventCardData } from "@/components/events/EventCard";
 import { cached, ljubljanaIso } from "./cache";
 import { textBlocks, type TextBlock } from "./text";
+import { withoutBirma } from "@/lib/sacraments/birma";
 
 export type PublicEvent = EventCardData;
 
@@ -90,24 +91,27 @@ const byId = cached(
   ["events"],
 );
 
+/** Birma events are public only while "Birma letos" is on (US-009). */
+const shown = (list: PublicEvent[]) => withoutBirma(list, (x) => x.title);
+
 /** Events from today on, soonest first. */
 export async function getUpcomingEvents(limit = 30): Promise<PublicEvent[]> {
-  return (await upcoming(today())).slice(0, limit);
+  return (await shown(await upcoming(today()))).slice(0, limit);
 }
 
 /** The homepage section: upcoming events marked "Pokaži na prvi strani" in the editor. */
 export async function getHomeEvents(limit = 4): Promise<PublicEvent[]> {
-  return (await upcoming(today())).filter((x) => x.featured).slice(0, limit);
+  return (await shown(await upcoming(today()))).filter((x) => x.featured).slice(0, limit);
 }
 
 /** Events before today, latest first (at most 40). */
 export async function getPastEvents(): Promise<PublicEvent[]> {
-  return past(today());
+  return shown(await past(today()));
 }
 
 /** Events in [from, to] (inclusive), e.g. a bulletin's week. */
 export async function getEventsInRange(from: IsoDate, to: IsoDate): Promise<PublicEvent[]> {
-  return inRange(from, to);
+  return shown(await inRange(from, to));
 }
 
 const idByLegacySlug = cached(
@@ -126,5 +130,6 @@ const idByLegacySlug = cached(
  */
 export async function getEvent(slug: string): Promise<PublicEventDetail | null> {
   const id = (await idByLegacySlug(slug)) ?? /(?:^|-)(\d{1,9})$/.exec(slug)?.[1];
-  return id ? byId(id) : null;
+  const event = id ? await byId(id) : null;
+  return event && (await shown([event])).length ? event : null;
 }

@@ -11,4 +11,5 @@ import "@/lib/bulletin/actions";
 import "@/lib/ljudje/actions";
 import "@/lib/content/actions";
 import "@/lib/forms/actions";
+import "@/lib/sacraments/birma";
 export * from "./engine";

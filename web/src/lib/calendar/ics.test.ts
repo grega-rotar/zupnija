@@ -12,6 +12,7 @@ import { GET as eventRoute } from "@/app/(site)/dogodki/[slug]/dogodek.ics/route
 import { GET as feedRoute } from "@/app/(site)/koledar.ics/route";
 import { calendarIcs, eventIcs, fold, googleCalendarUrl, localStamp, type CalEvent } from "./ics";
 import { eventToCal } from "./feed";
+import { BIRMA_KEY } from "@/lib/sacraments/birma";
 
 // ───────────── A small RFC 5545 reader: unfold, split components, parse properties ─────────────
 
@@ -116,6 +117,8 @@ describe("calendar routes", () => {
   beforeEach(async () => {
     await resetDb();
     s = await seedParish(db);
+    // The seed has birma events and a birma group; these tests are about everything else (US-009 hides birma by default).
+    await db.insert(schema.appSettings).values({ key: BIRMA_KEY, value: "true" });
   });
 
   it("GET /dogodki/<slug>/dogodek.ics returns the event", async () => {

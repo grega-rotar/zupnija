@@ -26,6 +26,8 @@ export type ContentFormProps = {
   isOwner: boolean;
   /** The viewer's saves wait for the owner. */
   approval: boolean;
+  /** Controls saved on their own, above the form (e.g. Nastavitve's "Birma letos", US-009). */
+  extra?: React.ReactNode;
 };
 
 const LEAVE = "Sprememb še niste shranili. Res želite oditi?";
@@ -65,7 +67,7 @@ function blocksOf(type: ContentType): Block[] {
  * delete), the title, and the fields as grouped rows. Leaving with unsaved
  * changes asks first; problems show next to their fields.
  */
-export function ContentForm({ type, id, doc: initial, published: initialPublished, refs, origin, isOwner, approval }: ContentFormProps) {
+export function ContentForm({ type, id, doc: initial, published: initialPublished, refs, origin, isOwner, approval, extra }: ContentFormProps) {
   const def = TYPES[type];
   const router = useRouter();
   const toast = useToast();
@@ -282,6 +284,8 @@ export function ContentForm({ type, id, doc: initial, published: initialPublishe
             <p>{banner}</p>
           </div>
         ) : null}
+
+        {extra}
 
         <form
           className="vs-form"

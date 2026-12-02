@@ -28,7 +28,7 @@ const noHash = () => "";
  */
 export function SacramentTabs({ tabs, panels }: { tabs: Tab[]; panels: ReactNode[] }) {
   const hash = useSyncExternalStore(subscribe, hashNow, noHash);
-  const active = tabFromHash(hash);
+  const active = tabFromHash(hash, tabs.map((t) => t.key));
   const rail = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
