@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { navFor } from "@/components/admin/nav";
 import { CONTENT_TYPES, initialDoc, isShown, slugify, titleOf, TYPES, type Field } from "@/lib/content/fields";
 import { filterRows, newKey, sameDoc, serverErrorPath, validateDoc } from "./doc";
 
@@ -77,36 +76,5 @@ describe("content form helpers", () => {
     const f = href.of[0].fields.find((x) => x.name === "href")!;
     expect(isShown(f, { kind: "external" })).toBe(true);
     expect(isShown(f, { kind: "internal" })).toBe(false);
-  });
-});
-
-describe("the Spletna stran sidebar group", () => {
-  const site = (u: Parameters<typeof navFor>[0]) => navFor(u).filter((n) => n.group === "Spletna stran").map((n) => n.label);
-
-  it("shows the owner every content type, Nastavitve included", () => {
-    expect(site({ isOwner: true, sections: [] })).toEqual([
-      "Domača stran",
-      "Strani",
-      "Novice",
-      "Obvestila",
-      "Galerije",
-      "Dokumenti",
-      "Cerkve",
-      "Skupine",
-      "Duhovniki",
-      "Zakramenti",
-      "Verouk (stran)",
-      "Urnik maš (opomba)",
-      "Molitev",
-      "Nameni darovanja",
-      "Posebna obdobja",
-      "Nastavitve",
-    ]);
-  });
-
-  it("shows a helper only the areas they were given, never Nastavitve", () => {
-    expect(site({ isOwner: false, sections: ["oznanila"] })).toEqual([]);
-    expect(site({ isOwner: false, sections: ["zupnija"] })).toEqual(["Cerkve", "Skupine", "Duhovniki", "Zakramenti", "Verouk (stran)", "Urnik maš (opomba)", "Molitev", "Nameni darovanja"]);
-    expect(site({ isOwner: false, sections: ["vsebina"] })).not.toContain("Nastavitve");
   });
 });

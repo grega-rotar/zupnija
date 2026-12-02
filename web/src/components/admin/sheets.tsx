@@ -9,10 +9,10 @@ import { Icon } from "./Icon";
 import { Panel } from "./Panel";
 import { useToast } from "./Toast";
 import { Switch } from "./ui";
-import type { NavItem, ShellUser } from "./nav";
+import { profileLinks, type NavItem, type ShellUser } from "./nav";
 
 /** "Več" on the phone tab bar: the sections that didn't fit. */
-export function MoreSheet({ items, current, onClose }: { items: NavItem[]; current: string; onClose: () => void }) {
+export function MoreSheet({ items, current, onClose }: { items: NavItem[]; current?: string; onClose: () => void }) {
   return (
     <Panel title="Več" onClose={onClose}>
       <nav className="menu" aria-label="Več razdelkov">
@@ -27,8 +27,11 @@ export function MoreSheet({ items, current, onClose }: { items: NavItem[]; curre
   );
 }
 
-/** The profile: bigger text, my changes, sign out. */
-export function ProfileSheet({ me, onClose }: { me: ShellUser; onClose: () => void }) {
+/**
+ * The profile: bigger text, people and access (owner), the change history,
+ * sign out. Ljudje and Zgodovina live here so the sidebar stays short.
+ */
+export function ProfileSheet({ me, path, onClose }: { me: ShellUser; path: string; onClose: () => void }) {
   const [big, setBig] = useState(me.bigText);
   const [, startTransition] = useTransition();
   const [leaving, setLeaving] = useState(false);
@@ -63,10 +66,12 @@ export function ProfileSheet({ me, onClose }: { me: ShellUser; onClose: () => vo
         <Switch label="Večje črke" hint="Vse besedilo malo večje." checked={big} onChange={toggleBig} />
       </div>
       <nav className="menu" aria-label="Profil">
-        <Link href="/zgodovina" onClick={onClose}>
-          <Icon name="hist" />
-          Moje spremembe
-        </Link>
+        {profileLinks(me).map((n) => (
+          <Link key={n.href} href={n.href} onClick={onClose} aria-current={path === n.href || path.startsWith(n.href + "/") ? "page" : undefined}>
+            <Icon name={n.icon} />
+            {n.label}
+          </Link>
+        ))}
         <button type="button" onClick={leave} disabled={leaving}>
           <Icon name="out" />
           Odjava

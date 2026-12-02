@@ -49,6 +49,10 @@ export function ContentList({ type, rows: initial, lede }: { type: ContentType; 
 
   return (
     <div className="page enter vs-page">
+      <Link href="/vsebina" className="back">
+        <Icon name="l" />
+        Spletna stran
+      </Link>
       <PageHead
         title={def.plural}
         sub={lede}
