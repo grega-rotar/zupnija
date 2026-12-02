@@ -1,0 +1,2 @@
+ALTER TABLE "newsletter_subscribers" ADD COLUMN "wants_monthly" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "newsletter_subscribers" ADD COLUMN "wants_weekly" boolean DEFAULT false NOT NULL;

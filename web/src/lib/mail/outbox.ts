@@ -72,9 +72,19 @@ export async function sendDue(opts: { limit?: number; send?: Sender; now?: Date 
   );
   const s = schema.newsletterSubscribers;
   const emails = [...new Set(rows.filter((r) => r.kind === "newsletter").map((r) => r.to))];
-  const active = new Set(
-    emails.length ? (await db.select({ email: s.email }).from(s).where(and(inArray(s.email, emails), eq(s.status, "active")))).map((x) => x.email) : [],
+  // Each list's mails only while the subscriber still wants that list (US-006): bulletin:* monthly, weekly:* weekly.
+  const wants = new Map(
+    emails.length
+      ? (await db.select({ email: s.email, monthly: s.wantsMonthly, weekly: s.wantsWeekly }).from(s).where(and(inArray(s.email, emails), eq(s.status, "active")))).map((x) => [x.email, x])
+      : [],
   );
+  const wanted = (to: string, ref: string | null) => {
+    const w = wants.get(to);
+    if (!w) return false;
+    if (ref?.startsWith("bulletin:")) return w.monthly;
+    if (ref?.startsWith("weekly:")) return w.weekly;
+    return true;
+  };
 
   const throttle = !!process.env.RESEND_API_KEY; // the provider takes about 2 requests a second
   for (const row of rows) {
@@ -83,7 +93,7 @@ export async function sendDue(opts: { limit?: number; send?: Sender; now?: Date 
       out.held++;
       continue;
     }
-    if (row.kind === "newsletter" && !active.has(row.to)) {
+    if (row.kind === "newsletter" && !wanted(row.to, row.ref)) {
       await db.update(o).set({ status: "failed", error: "Naročnik ni več prijavljen." }).where(eq(o.id, row.id));
       out.failed++;
       continue;

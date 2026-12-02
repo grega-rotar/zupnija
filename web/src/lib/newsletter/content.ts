@@ -38,13 +38,30 @@ export const CONFIRM_BODY = "Na spletni strani zupnija-pirnice.si ste se naroči
 export const CONFIRM_BUTTON = "Potrdi prijavo";
 export const CONFIRM_IGNORE = "Če se niste naročili, sporočilo prezrite – brez potrditve vam oznanil ne bomo pošiljali.";
 
-export function confirmMail(confirmUrl: string): Mail {
-  const text = [CONFIRM_GREETING, "", CONFIRM_BODY, "", `${CONFIRM_BUTTON}: ${confirmUrl}`, "", CONFIRM_IGNORE].join("\n");
+/** What a subscriber gets (US-006): the monthly bulletin, the weekly mail, or both. */
+export type Lists = { monthly: boolean; weekly: boolean };
+export const MONTHLY_LABEL = "mesečna oznanila";
+export const WEEKLY_LABEL = "tedenska obvestila (vsako nedeljo)";
+/** "mesečna oznanila in tedenska obvestila (vsako nedeljo)". */
+export const listsLabel = (l: Lists) => [l.monthly && MONTHLY_LABEL, l.weekly && WEEKLY_LABEL].filter(Boolean).join(" in ");
+
+/**
+ * The confirmation mail. Monthly only (as before US-006): ZUP-19's wording,
+ * verbatim. With the weekly mail it names what was chosen.
+ */
+export function confirmMail(confirmUrl: string, lists: Lists = { monthly: true, weekly: false }): Mail {
+  const onlyMonthly = lists.monthly && !lists.weekly;
+  const subject = onlyMonthly ? CONFIRM_SUBJECT : "Potrdite prijavo na obvestila Župnije Pirniče";
+  const bodyText = onlyMonthly
+    ? CONFIRM_BODY
+    : `Na spletni strani zupnija-pirnice.si ste se naročili na ${listsLabel(lists)}. S klikom na spodnjo povezavo potrdite svoj namen.`;
+  const ignore = onlyMonthly ? CONFIRM_IGNORE : "Če se niste naročili, sporočilo prezrite – brez potrditve vam ne bomo pošiljali ničesar.";
+  const text = [CONFIRM_GREETING, "", bodyText, "", `${CONFIRM_BUTTON}: ${confirmUrl}`, "", ignore].join("\n");
   const body = `<p style="margin:0 0 14px">${esc(CONFIRM_GREETING)}</p>
-<p style="margin:0 0 24px;color:${C.ink2}">${esc(CONFIRM_BODY)}</p>
+<p style="margin:0 0 24px;color:${C.ink2}">${esc(bodyText)}</p>
 <p style="margin:0 0 24px">${button(confirmUrl, CONFIRM_BUTTON)}</p>
-<p style="margin:0;color:${C.ink2}">${esc(CONFIRM_IGNORE)}</p>`;
-  return { subject: CONFIRM_SUBJECT, text, html: frame(CONFIRM_SUBJECT, body, "") };
+<p style="margin:0;color:${C.ink2}">${esc(ignore)}</p>`;
+  return { subject, text, html: frame(subject, body, "") };
 }
 
 export type BulletinMailInput = {

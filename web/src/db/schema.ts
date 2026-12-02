@@ -566,6 +566,10 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
   consentAt: ts("consent_at").notNull(),
   confirmedAt: ts("confirmed_at"),
   unsubscribedAt: ts("unsubscribed_at"),
+  /** Wants the monthly bulletin (US-006); every address from before the choice is monthly. */
+  wantsMonthly: boolean("wants_monthly").notNull().default(true),
+  /** Wants the weekly mail every Sunday (US-007). */
+  wantsWeekly: boolean("wants_weekly").notNull().default(false),
   createdAt: created(),
 });
 
