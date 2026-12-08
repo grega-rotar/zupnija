@@ -12,15 +12,11 @@
  * The full readings come from api.php?kaj=bb (readings.ts).
  */
 import type { IsoDate } from "@/lib/dates";
+import { hozanaGet } from "./http";
 
 export const HOZANA_DATA_URL = "https://hozana.si/osnovni_podatki.json";
 export const DIOCESE = "ljubljana";
 const ORDER = "noben";
-/**
- * hozana is behind Cloudflare, which challenges Node's default User-Agent
- * ("node") with a 403 "Just a moment…" page; a named client gets through.
- */
-export const HOZANA_HEADERS = { "User-Agent": "zupnija-pirnice.si (+https://zupnija-pirnice.si)" };
 const TTL = 24 * 60 * 60 * 1000;
 const TIMEOUT = 4000;
 /** After a failure, wait this long before asking hozana again (the page must not wait 4 s on every request). */
@@ -91,7 +87,7 @@ let warned = false;
 export async function fetchHozanaDay(date: IsoDate, now = Date.now()): Promise<HozanaDay | null> {
   if ((!memory || now - memory.at > TTL) && now - failedAt > RETRY) {
     try {
-      const res = await fetch(HOZANA_DATA_URL, { headers: HOZANA_HEADERS, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+      const res = await hozanaGet(HOZANA_DATA_URL, TIMEOUT);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       memory = { at: now, json: await res.json() };
       warned = false;
