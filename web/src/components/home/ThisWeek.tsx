@@ -89,14 +89,15 @@ function LiturgyTile({ date, liturgy }: { date: IsoDate; liturgy: LiturgicalDay 
         </p>
       ) : null}
       {liturgy.readings.length ? (
-        <div className={s.reads}>
+        <ul className={s.reads} aria-label="Berila pri sveti maši">
           {liturgy.readings.map((r) => (
-            <div key={r.label}>
-              <span>{r.label}</span>
-              <b>{r.ref}</b>
-            </div>
+            <li key={r.label}>
+              <span className={s.readLabel}>{r.label}</span>
+              {r.title ? <span className={s.readTitle}>{r.title}</span> : null}
+              <span className={s.readRef}>{r.ref}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
       <div className={s.foot}>
         <Link className={s.btn} href={liturgy.date === date ? routes.readings : routes.readingsOn(liturgy.date)}>

@@ -532,31 +532,42 @@ a.tile:hover {
   color: var(--ink3);
   white-space: nowrap;
 }
+/* The day's readings: one row each (name, heading, reference), any count. */
 .reads {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.reads li {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label ref" "title title";
+  align-items: baseline;
+  gap: 3px 16px;
+  padding: 13px 0 14px;
+  border-bottom: 1px solid var(--line);
 }
-.reads div {
-  background: rgb(255 255 255 / 0.75);
-  border-radius: var(--r-sm);
-  padding: 14px 16px;
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.reads span {
-  display: block;
-  font-size: 12px;
+.readLabel {
+  grid-area: label;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ink3);
 }
-.reads b {
-  display: block;
+.readTitle {
+  grid-area: title;
   font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.readRef {
+  grid-area: ref;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  margin-top: 2px;
-  font-variant-numeric: tabular-nums;
+  color: var(--accentInk);
   white-space: nowrap;
 }
 .foot {
@@ -933,14 +944,8 @@ a.tile:hover {
   .tile {
     padding: 26px 24px;
   }
-  .reads {
-    gap: 8px;
-  }
-  .reads div {
-    padding: 12px;
-  }
-  .reads b {
-    font-size: 14.5px;
+  .readTitle {
+    font-size: 15px;
   }
   .days {
     grid-template-columns: 1fr 1fr;
