@@ -1,10 +1,12 @@
 /**
- * hozana's api.php readings (US-003), on hand-made fixtures in the documented
- * shape (https://hozana.si/api; we have no key yet).
+ * hozana's api.php readings (US-003): hand-made fixtures in the documented
+ * shape (https://hozana.si/api) and one real answer without a key
+ * (api_bb_2026-12-08.json).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import weekday from "./__fixtures__/api_bb_2026-10-28.json";
 import sunday from "./__fixtures__/api_bb_2026-11-01.json";
+import feast from "./__fixtures__/api_bb_2026-12-08.json";
 import { apiDate, fetchReadings, htmlToParagraphs, parseHozanaBB, readingsApiUrl, resetReadingsMemory } from "./readings";
 import { getReadings, inReadingsWindow } from "./readings-data";
 
@@ -38,6 +40,21 @@ describe("parseHozanaBB [unit]", () => {
     expect(r.readings[3].acclamation).toBe("Pridite k meni vsi, ki se trudite in ste obteženi, in jaz vas bom poživil, govori Gospod.");
   });
 
+  it("a real answer: the reference is not repeated in the intro, the acclamation loses its reference and Aleluja", () => {
+    const r = parseHozanaBB(feast)!;
+    expect(r.title).toBe("Brezmadežno spočetje Device Marije");
+    expect(r.readings.map((x) => [x.label, x.ref])).toEqual([
+      ["Prvo berilo", "1 Mz 3,9-15.20"],
+      ["Psalm", "Ps 97,1.2-3ab.3cd-4"],
+      ["Drugo berilo", "Ef 1,3-6.11-12"],
+      ["Evangelij", "Lk 1,26-38"],
+    ]);
+    expect(r.readings[0].intro).toBe("Berilo iz 1. Mojzesove knjige");
+    expect(r.readings[3].intro).toBe("Iz svetega evangelija po Luku");
+    expect(r.readings[3].acclamation).toBe("Pozdravljena, Marija, milosti polna, Gospodje s teboj, blagoslovljena si med ženami.");
+    expect(r.readings[1].response).toBe("Pojte Gospodu novo pesem!");
+  });
+
   it("tolerates errors, missing fields, numbers and plain text", () => {
     expect(parseHozanaBB({ napaka: "Neveljaven ključ" })).toBeNull();
     expect(parseHozanaBB(null)).toBeNull();
@@ -56,6 +73,7 @@ describe("parseHozanaBB [unit]", () => {
 
   it("asks api.php with the documented parameters", () => {
     expect(apiDate("2026-11-01")).toBe("1.11.2026");
+    expect(readingsApiUrl("2026-10-28")).toBe("https://hozana.si/api.php?kaj=bb&datum=28.10.2026&skofija=ljubljana");
     expect(readingsApiUrl("2026-10-28", "K")).toBe("https://hozana.si/api.php?kaj=bb&datum=28.10.2026&skofija=ljubljana&kljuc=K");
   });
 });
@@ -68,13 +86,13 @@ describe("fetchReadings / getReadings [unit]", () => {
     resetReadingsMemory();
   });
 
-  it("a second request on the same date makes 0 outbound calls", async () => {
-    vi.stubEnv("HOZANA_API_KEY", "test-key");
+  it("a second request on the same date makes 0 outbound calls; no key needed", async () => {
+    vi.stubEnv("HOZANA_API_KEY", "");
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(weekday), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const first = await getReadings("2026-10-28", "2026-10-28");
     expect(first.available && first.readings.map((x) => x.label)).toEqual(["Berilo", "Psalm", "Evangelij"]);
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe("https://hozana.si/api.php?kaj=bb&datum=28.10.2026&skofija=ljubljana&kljuc=test-key");
+    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe("https://hozana.si/api.php?kaj=bb&datum=28.10.2026&skofija=ljubljana");
     await getReadings("2026-10-28", "2026-10-28");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -90,15 +108,17 @@ describe("fetchReadings / getReadings [unit]", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("without HOZANA_API_KEY: { available: false }, no call, logged once", async () => {
+  it("without HOZANA_API_KEY only yesterday, today and tomorrow are fetched", async () => {
     vi.stubEnv("HOZANA_API_KEY", "");
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(weekday), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await getReadings("2026-10-28", "2026-10-28")).toMatchObject({ available: false });
-    expect(await getReadings("2026-10-29", "2026-10-28")).toMatchObject({ available: false });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(inReadingsWindow("2026-10-27", "2026-10-28")).toBe(true);
+    expect(inReadingsWindow("2026-10-29", "2026-10-28")).toBe(true);
+    expect(inReadingsWindow("2026-10-26", "2026-10-28")).toBe(false);
+    expect(inReadingsWindow("2026-10-30", "2026-10-28")).toBe(false);
+    expect(await getReadings("2026-10-29", "2026-10-28")).toMatchObject({ available: true });
+    expect(await getReadings("2026-10-30", "2026-10-28")).toEqual({ available: false, reason: "link" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("hozana down, an error object or slower than 4 s: { available: false }, logged once, never the key", async () => {
@@ -122,7 +142,7 @@ describe("fetchReadings / getReadings [unit]", () => {
     expect(timeout).toHaveBeenCalledWith(4000);
   });
 
-  it("only dates near today are fetched (the key has 10 requests a day)", async () => {
+  it("with a key, up to a week ahead (the key has 10 requests a day)", async () => {
     vi.stubEnv("HOZANA_API_KEY", "k");
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(sunday), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);

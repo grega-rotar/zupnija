@@ -18,7 +18,7 @@ The homepage answers "is there Mass today, when, where, for whom" in the first s
   - a "Danes" block: today's or the next Masses with intentions, plus the liturgical day and readings;
   - cards for the next event, the bulletin and this week;
   - a giving and newsletter band.
-- **Readings from hozana.si:** `osnovni_podatki.json` (free) and `api.php` (`HOZANA_API_KEY`), cached 24 h; a `/berila` page.
+- **Readings from hozana.si:** `osnovni_podatki.json` (free) and `api.php` (no key for yesterday, today and tomorrow), cached 24 h; a `/berila` page.
 - **Newsletter:** double opt-in; every published bulletin is e-mailed once, through a throttled outbox.
 - **Forms:** catechism enrolment, Mass-intention request and sacrament enquiry. Each is stored in Postgres, mailed to the parish and shown in an editor inbox.
 - **Giving:** `/daruj` with a UPN QR (SVG) and IBAN; a small QR in the footer; per-purpose QRs.

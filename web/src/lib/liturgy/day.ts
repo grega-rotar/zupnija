@@ -1,7 +1,7 @@
 /**
  * The liturgical day for the homepage (US-003): what the published bulletin
  * wrote into calendar_days wins, then hozana.si's free day file, then nothing.
- * Readings: the references from hozana's api.php when HOZANA_API_KEY is set
+ * Readings: the references from hozana's api.php for dates near today
  * (readings-data.ts), otherwise empty; /berila has the full text.
  */
 import "server-only";
@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db, schema } from "@/db";
 import type { IsoDate } from "@/lib/dates";
+import { today } from "@/lib/clock";
 import { cached } from "@/lib/data/cache";
 import { fetchHozanaDay, hozanaUrl, type HozanaDay } from "./hozana";
 import { getReadings } from "./readings-data";
@@ -66,7 +67,7 @@ async function hozanaDay(date: IsoDate): Promise<HozanaDay | null> {
 /** calendar_days (the bulletin) → hozana.si → null. */
 export async function getLiturgicalDay(date: IsoDate): Promise<LiturgicalDay | null> {
   const url = hozanaUrl(date);
-  const [cal, full] = await Promise.all([calendarDay(date), getReadings(date, date)]);
+  const [cal, full] = await Promise.all([calendarDay(date), getReadings(date, today())]);
   const readings: Reading[] = full.available ? full.readings.map((r) => ({ label: r.label, ref: r.ref })).filter((r) => r.ref) : [];
   if (cal?.title) {
     // The bulletin has no rank; hozana's is used when it names the same day.

@@ -9,8 +9,7 @@
  *
  * The file is too big for Next's data cache (2 MB per entry), so it is kept
  * parsed in memory for 24 h; callers cache their small per-date result.
- * The full readings need an API key (api.php?kaj=bb) we don't have yet, so
- * the site links to hozana.si for the day instead.
+ * The full readings come from api.php?kaj=bb (readings.ts).
  */
 import type { IsoDate } from "@/lib/dates";
 

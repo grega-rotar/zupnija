@@ -21,7 +21,7 @@ Every change is also reachable through the MCP connector.
 
 - Name: "Župnija Pirniče" only. "pod Šmarno goro" is removed.
 - Monthly bulletin: goes live, and is e-mailed, at 06:00 on the last Sunday of the month before. "Objavi takoj" overrides this.
-- hozana: the saint and thought of the day, shown on the homepage tile and on `/berila`. `HOZANA_API_KEY` comes later.
+- hozana: the saint and thought of the day, shown on the homepage tile and on `/berila`. Full readings need no key (yesterday to tomorrow).
 - Mass lists: the church on every Mass.
 - `/daruj`: the UPN asks only for the payer's name and the amount.
 - Newsletter: monthly and/or weekly. The weekly mail goes out every Sunday with the next week's Masses, intentions and events.
