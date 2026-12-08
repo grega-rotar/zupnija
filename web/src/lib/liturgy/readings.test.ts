@@ -93,6 +93,8 @@ describe("fetchReadings / getReadings [unit]", () => {
     const first = await getReadings("2026-10-28", "2026-10-28");
     expect(first.available && first.readings.map((x) => x.label)).toEqual(["Berilo", "Psalm", "Evangelij"]);
     expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe("https://hozana.si/api.php?kaj=bb&datum=28.10.2026&skofija=ljubljana");
+    // Cloudflare in front of hozana challenges Node's default User-Agent.
+    expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ headers: { "User-Agent": expect.stringContaining("zupnija-pirnice.si") } });
     await getReadings("2026-10-28", "2026-10-28");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

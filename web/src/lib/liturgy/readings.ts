@@ -19,7 +19,7 @@
  * plain text instead of HTML.
  */
 import type { IsoDate } from "@/lib/dates";
-import { DIOCESE } from "./hozana";
+import { DIOCESE, HOZANA_HEADERS } from "./hozana";
 
 /** HOZANA_API_URL overrides it for local previews against a fixture server, never in production. */
 export const HOZANA_API_URL = process.env.HOZANA_API_URL || "https://hozana.si/api.php";
@@ -161,7 +161,7 @@ export async function fetchReadings(date: IsoDate, { key = process.env.HOZANA_AP
 
 async function request(date: IsoDate, key: string | undefined, now: number): Promise<HozanaReadings | null> {
   try {
-    const res = await fetch(readingsApiUrl(date, key), { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+    const res = await fetch(readingsApiUrl(date, key), { headers: HOZANA_HEADERS, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json: unknown = await res.json();
     const value = parseHozanaBB(json);
