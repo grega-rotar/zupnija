@@ -14,7 +14,8 @@ import { cached } from "@/lib/data/cache";
 import { fetchHozanaDay, hozanaUrl, type HozanaDay } from "./hozana";
 import { getReadings } from "./readings-data";
 
-export type Reading = { label: "Berilo" | "Psalm" | "Evangelij" | string; ref: string };
+/** `title`: the reading's heading ("Pozdravljena, milosti polna"); for the psalm its response. */
+export type Reading = { label: "Berilo" | "Psalm" | "Evangelij" | string; ref: string; title: string | null };
 
 export type LiturgicalDay = {
   date: IsoDate;
@@ -68,7 +69,7 @@ async function hozanaDay(date: IsoDate): Promise<HozanaDay | null> {
 export async function getLiturgicalDay(date: IsoDate): Promise<LiturgicalDay | null> {
   const url = hozanaUrl(date);
   const [cal, full] = await Promise.all([calendarDay(date), getReadings(date, today())]);
-  const readings: Reading[] = full.available ? full.readings.map((r) => ({ label: r.label, ref: r.ref })).filter((r) => r.ref) : [];
+  const readings: Reading[] = full.available ? full.readings.map((r) => ({ label: r.label, ref: r.ref, title: (r.label === "Psalm" && r.response) || r.title })).filter((r) => r.ref) : [];
   if (cal?.title) {
     // The bulletin has no rank; hozana's is used when it names the same day.
     const hz = await hozanaDay(date);
