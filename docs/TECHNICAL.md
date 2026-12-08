@@ -471,7 +471,14 @@ PRD `tasks/prd-meeting-fixes-dec-2026.md`, spec
 - **hozana** (`lib/liturgy/hozana.ts`): `saint` (the day's saint or blessed
   by rank) and `thought` (the Gospel line until `api.php` has one of its own;
   PRD Open question 1). Shown on the homepage tile and /berila; nothing
-  without data. Works without `HOZANA_API_KEY`.
+  without data.
+- **Readings** (`lib/liturgy/readings.ts`, `readings-data.ts`): hozana
+  `api.php?kaj=bb&datum=d.m.llll&skofija=ljubljana`. No key is needed for
+  yesterday, today and tomorrow (hozana, Dec 2026). The conditions are one
+  backend fetch per date per day (memory and data cache, 24 h) and "Vir:
+  hozana.si" with a link on /berila. Other dates link to hozana.si. An
+  optional `HOZANA_API_KEY` is sent as `kljuc` and widens the window to a
+  week ahead.
 - **Birma** (`lib/sacraments/birma.ts`): app_settings `settings.birmaThisYear`
   (default off). While off, `withoutBirma` filters birma events, search hits
   and the birma Verouk group, and /zakramenti hides its tab.

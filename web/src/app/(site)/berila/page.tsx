@@ -34,9 +34,9 @@ const capitalise = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /**
  * The day's readings (US-003) from hozana.si, `?datum=YYYY-MM-DD` for another
- * day. Without HOZANA_API_KEY (or far from today) the page shows the
- * liturgical day and links the readings on hozana.si; the source is always
- * credited.
+ * day. hozana serves yesterday, today and tomorrow without a key; further
+ * from today the page shows the liturgical day and links the readings on
+ * hozana.si. The source is always credited.
  */
 export default async function ReadingsPage({ searchParams }: Props) {
   const { datum } = await searchParams;

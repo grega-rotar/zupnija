@@ -1,18 +1,22 @@
 /**
  * The day's readings from hozana.si's api.php (US-003, https://hozana.si/api).
  *
- * `api.php?kaj=bb&datum=d.m.llll&skofija=ljubljana&kljuc=…` returns one JSON
+ * `api.php?kaj=bb&datum=d.m.llll&skofija=ljubljana` returns one JSON
  * object for the day: `opis`, `teza_opis`, `vrstica` as in the free day file
  * (hozana.ts), and per reading a reference (`berilo1`, `berilo2`, `psalm`,
  * `evangelij`; `berilo2` is empty on weekdays) with `*_naslov` (the heading),
- * `*_napoved` ("Berilo iz knjige preroka Izaija") and `*_vsebina` (HTML).
- * The psalm has `odpev`, the Gospel `aleluja`. Errors come back as
- * `{ napaka: "…" }`, often with HTTP 200.
+ * `*_napoved` ("Berilo iz knjige preroka Izaija (Iz 35,1-10)") and `*_vsebina`
+ * (HTML). The psalm has `odpev`, the Gospel `aleluja` ("(Prim. Lk 1,28)
+ * Aleluja. … Aleluja."). Errors come back as `{ napaka: "…" }`, often with
+ * HTTP 200.
  *
- * A key allows 10 requests a day and hozana asks for backend use only, so
- * each date is fetched at most once a day: kept here in memory for 24 h and,
- * in Next, in the data cache (readings-data.ts). The parser is tolerant: any
- * field may be missing, empty, a number or plain text instead of HTML.
+ * Without a key hozana answers for yesterday, today and tomorrow only
+ * (br. Matej, Dec 2026: no key needed, one fetch a day in the backend, cached,
+ * source credited with a link). HOZANA_API_KEY, if ever set, is sent as
+ * `kljuc` and widens the window (readings-data.ts). Each date is fetched at
+ * most once a day: kept here in memory for 24 h and, in Next, in the data
+ * cache. The parser is tolerant: any field may be missing, empty, a number or
+ * plain text instead of HTML.
  */
 import type { IsoDate } from "@/lib/dates";
 import { DIOCESE } from "./hozana";
@@ -55,8 +59,9 @@ export function apiDate(date: IsoDate): string {
   return `${Number(d)}.${Number(m)}.${y}`;
 }
 
-export function readingsApiUrl(date: IsoDate, key: string, diocese = DIOCESE): string {
-  const q = new URLSearchParams({ kaj: "bb", datum: apiDate(date), skofija: diocese, kljuc: key });
+export function readingsApiUrl(date: IsoDate, key?: string, diocese = DIOCESE): string {
+  const q = new URLSearchParams({ kaj: "bb", datum: apiDate(date), skofija: diocese });
+  if (key) q.set("kljuc", key);
   return `${HOZANA_API_URL}?${q}`;
 }
 
@@ -101,7 +106,8 @@ function str(v: unknown): string | null {
 }
 
 const unquote = (s: string | null) => s?.replace(/^[»"„“]+|[«"“”]+$/g, "").trim() || null;
-const unalleluia = (s: string | null) => s?.replace(/^aleluja[.,!]?\s*/i, "").replace(/\s*aleluja[.!]?$/i, "").trim() || null;
+/** "(Prim. Lk 1,28) Aleluja. Pozdravljena … Aleluja." → "Pozdravljena …". */
+const unalleluia = (s: string | null) => s?.replace(/^\([^()]*\)\s*/, "").replace(/^aleluja[.,!]?\s*/i, "").replace(/\s*aleluja[.!]?$/i, "").trim() || null;
 
 /** The readings in api.php's `kaj=bb` JSON; null for an error object or a day without any reading. */
 export function parseHozanaBB(json: unknown): HozanaReadings | null {
@@ -113,7 +119,9 @@ export function parseHozanaBB(json: unknown): HozanaReadings | null {
     const ref = str(o[key]) ?? "";
     const text = htmlToParagraphs(o[`${key}_vsebina`]);
     if (!ref && !text.length) return null;
-    return { label, ref, title: str(o[`${key}_naslov`]), intro: str(o[`${key}_napoved`]), response: null, acclamation: null, text, ...extra };
+    // The reference is shown on its own; hozana also ends the intro with it.
+    const intro = str(o[`${key}_napoved`])?.replace(/\s*\(([^()]+)\)$/, (m, r: string) => (r.trim() === ref ? "" : m)) || null;
+    return { label, ref, title: str(o[`${key}_naslov`]), intro, response: null, acclamation: null, text, ...extra };
   };
 
   const second = part("Drugo berilo", "berilo2");
@@ -132,19 +140,13 @@ const memory = new Map<IsoDate, { at: number; value: HozanaReadings }>();
 const inflight = new Map<IsoDate, Promise<HozanaReadings | null>>();
 let failedAt = 0;
 let warned = false;
-let warnedNoKey = false;
 
 /**
- * The readings for `date`, or null without a key, when hozana answers with
- * an error, a non-2xx or takes longer than 4 s. Each date is asked for at
- * most once in 24 h; failures are logged once.
+ * The readings for `date`, or null when hozana answers with an error (a date
+ * outside what it serves without a key, too), a non-2xx or takes longer than
+ * 4 s. Each date is asked for at most once in 24 h; failures are logged once.
  */
 export async function fetchReadings(date: IsoDate, { key = process.env.HOZANA_API_KEY, now = Date.now() }: { key?: string; now?: number } = {}): Promise<HozanaReadings | null> {
-  if (!key) {
-    if (!warnedNoKey) console.warn("[hozana] HOZANA_API_KEY ni nastavljen: berila so le povezava na hozana.si.");
-    warnedNoKey = true;
-    return null;
-  }
   const hit = memory.get(date);
   if (hit && now - hit.at < TTL) return hit.value;
   if (now - failedAt < RETRY) return null;
@@ -157,7 +159,7 @@ export async function fetchReadings(date: IsoDate, { key = process.env.HOZANA_AP
   return pending;
 }
 
-async function request(date: IsoDate, key: string, now: number): Promise<HozanaReadings | null> {
+async function request(date: IsoDate, key: string | undefined, now: number): Promise<HozanaReadings | null> {
   try {
     const res = await fetch(readingsApiUrl(date, key), { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -182,5 +184,4 @@ export function resetReadingsMemory(): void {
   inflight.clear();
   failedAt = 0;
   warned = false;
-  warnedNoKey = false;
 }

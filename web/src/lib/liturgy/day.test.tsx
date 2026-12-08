@@ -1,7 +1,7 @@
 /**
  * US-003: today's saint and the thought of the day, on the homepage tile
  * (ThisWeek) and on /berila, with the hozana source line; without
- * HOZANA_API_KEY too. Nothing renders when hozana has neither.
+ * HOZANA_API_KEY. Nothing renders when hozana has neither.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
